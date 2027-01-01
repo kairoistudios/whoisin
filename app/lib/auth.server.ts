@@ -6,6 +6,7 @@ import type { AppDb } from "~/db/types";
 import { createId } from "./ids";
 import type { Mailer } from "./mailer";
 import { normalizeEmail } from "./normalize";
+import { hashedSessionAdapter } from "./session-token.server";
 
 export type AuthEnv = {
   BETTER_AUTH_SECRET?: string;
@@ -30,15 +31,17 @@ export function createAuth(options: {
   return betterAuth({
     secret,
     baseURL,
-    database: drizzleAdapter(options.db, {
-      provider: "sqlite",
-      schema: {
-        users,
-        sessions,
-        accounts,
-        verifications,
-      },
-    }),
+    database: hashedSessionAdapter(
+      drizzleAdapter(options.db, {
+        provider: "sqlite",
+        schema: {
+          users,
+          sessions,
+          accounts,
+          verifications,
+        },
+      }),
+    ),
     emailAndPassword: {
       enabled: false,
     },

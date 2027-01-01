@@ -12,13 +12,18 @@ export type SqlRunResult = {
 type BetterSqliteClient = {
   prepare: (sql: string) => {
     run: (...params: unknown[]) => { changes: number };
+    get: (...params: unknown[]) => unknown;
   };
   transaction: <T>(fn: () => T) => () => T;
 };
 
+type D1Bound = {
+  first: <T = Record<string, unknown>>() => Promise<T | null>;
+};
+
 type D1Client = {
   prepare: (sql: string) => {
-    bind: (...params: unknown[]) => unknown;
+    bind: (...params: unknown[]) => D1Bound;
   };
   batch: (statements: unknown[]) => Promise<Array<{ meta?: { changes?: number } }>>;
 };
@@ -76,4 +81,20 @@ export async function runAtomicStatements(
     return run();
   }
   throw new Error("Database client cannot run atomic statements.");
+}
+
+/** Run one statement and return the first result row, if any. */
+export async function queryFirst<T>(
+  db: AppDb,
+  sql: string,
+  params: unknown[],
+): Promise<T | null> {
+  const client = clientOf(db);
+  if (isD1Client(client)) {
+    return (await client.prepare(sql).bind(...params).first<T>()) ?? null;
+  }
+  if (isSqliteClient(client)) {
+    return (client.prepare(sql).get(...params) as T | undefined) ?? null;
+  }
+  throw new Error("Database client cannot run queries.");
 }

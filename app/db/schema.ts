@@ -636,6 +636,10 @@ export const signatureRecords = sqliteTable(
   },
   (table) => [
     index("signature_records_contract_id_idx").on(table.contractId),
+    uniqueIndex("signature_records_contract_role_unique").on(
+      table.contractId,
+      table.signerRole,
+    ),
     check(
       "signature_records_signer_role",
       sql`${table.signerRole} in ('homeowner', 'vendor')`,

@@ -290,7 +290,8 @@ ON CONFLICT(id) DO UPDATE SET
   rendered_body = excluded.rendered_body,
   sha256 = excluded.sha256,
   status = excluded.status,
-  created_at = excluded.created_at;
+  created_at = excluded.created_at
+WHERE contracts.status NOT IN ('signed', 'ended');
 
 -- signature_records is insert-only; UPDATE is blocked by trigger.
 INSERT INTO signature_records (id, contract_id, signer_role, signer_user_id, signer_email, consent_text_version, consent_checked_at, contract_sha256, signed_at, ip, user_agent, provider) VALUES

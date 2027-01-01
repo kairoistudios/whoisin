@@ -14,6 +14,7 @@ import {
 } from "~/db/schema";
 import type { AppDb } from "~/db/types";
 import { writeAuditLog } from "./audit.server";
+import { runAtomicStatements } from "./atomic.server";
 import { assertAuthorized, authorize, notFound, type Actor } from "./authz";
 import { renderContractDocument } from "./contract-render";
 import {
@@ -60,6 +61,23 @@ export type ContractView = {
 
 function badRequest(message: string): never {
   throw new Response(message, { status: 400 });
+}
+
+function isUniqueConstraint(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return /UNIQUE/i.test(message);
+}
+
+async function assertContractHash(contract: {
+  id: string;
+  renderedBody: string | null;
+  sha256: string;
+}): Promise<void> {
+  const exactHash = await sha256Hex(contract.renderedBody ?? "");
+  if (exactHash !== contract.sha256) {
+    console.error("contract content hash mismatch", { contractId: contract.id });
+    badRequest("The stored contract content does not match its SHA-256.");
+  }
 }
 
 function asContractStatus(value: string): ContractStatus {
@@ -506,6 +524,8 @@ export async function getContractForActor(
     }
   }
 
+  await assertContractHash(current);
+
   const signatures = await db
     .select()
     .from(signatureRecords)
@@ -632,10 +652,7 @@ export async function signContract(
     );
   }
 
-  const exactHash = await sha256Hex(current.renderedBody ?? "");
-  if (exactHash !== current.sha256) {
-    badRequest("The stored contract content does not match its SHA-256.");
-  }
+  await assertContractHash(current);
   if (input.contractSha256.toLowerCase() !== current.sha256) {
     badRequest("The signed content hash does not match the contract.");
   }
@@ -656,45 +673,80 @@ export async function signContract(
 
   const now = nowIso();
   const provider = getSignatureProvider(db);
-  const recorded = await provider.sign({
-    contractId: current.id,
-    signerRole: signDecision.signerRole,
-    signerUserId: actor.userId,
-    signerEmail: actor.email,
-    consentTextVersion: CONSENT_TEXT_VERSION,
-    consentCheckedAt: now,
-    contractSha256: current.sha256,
-    ip: input.ip,
-    userAgent: input.userAgent || "unknown",
-  });
-
-  await db
-    .update(contracts)
-    .set({ status: "signed" })
-    .where(
-      and(eq(contracts.id, current.id), eq(contracts.status, current.status)),
-    );
-
-  await writeAuditLog(db, {
-    actorUserId: actor.userId,
-    communityId: input.communityId,
-    action: "contract.sign",
-    resourceType: "contract",
-    resourceId: current.id,
-    ip: input.ip,
-    metadata: {
-      signature_record_id: recorded.id,
-      contract_sha256: current.sha256,
-      consent_text_version: CONSENT_TEXT_VERSION,
-      provider: recorded.provider,
-    },
-  });
+  const signatureId = createId();
+  const auditId = createId();
+  const userAgent = input.userAgent || "unknown";
+  try {
+    const results = await runAtomicStatements(db, [
+      {
+        sql: `INSERT INTO signature_records (
+          id, contract_id, signer_role, signer_user_id, signer_email,
+          consent_text_version, consent_checked_at, contract_sha256, signed_at,
+          ip, user_agent, provider, provider_ref
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [
+          signatureId,
+          current.id,
+          signDecision.signerRole,
+          actor.userId,
+          actor.email.toLowerCase(),
+          CONSENT_TEXT_VERSION,
+          now,
+          current.sha256,
+          now,
+          input.ip,
+          userAgent,
+          provider.name,
+          null,
+        ],
+      },
+      {
+        sql: `UPDATE contracts
+              SET status = 'signed'
+              WHERE id = ? AND status = ? AND deleted_at IS NULL`,
+        params: [current.id, current.status],
+      },
+      {
+        sql: `INSERT INTO audit_logs (
+          id, actor_user_id, community_id, action, resource_type, resource_id,
+          metadata, ip, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        params: [
+          auditId,
+          actor.userId,
+          input.communityId,
+          "contract.sign",
+          "contract",
+          current.id,
+          JSON.stringify({
+            signature_record_id: signatureId,
+            contract_sha256: current.sha256,
+            consent_text_version: CONSENT_TEXT_VERSION,
+            provider: provider.name,
+          }),
+          input.ip,
+          now,
+        ],
+      },
+    ]);
+    if ((results[0]?.changes ?? 0) < 1 || (results[1]?.changes ?? 0) < 1) {
+      badRequest("This contract is already signed.");
+    }
+  } catch (error) {
+    if (error instanceof Response) {
+      throw error;
+    }
+    if (isUniqueConstraint(error)) {
+      badRequest("This contract is already signed.");
+    }
+    throw error;
+  }
 
   return {
     contractId: current.id,
-    signatureRecordId: recorded.id,
+    signatureRecordId: signatureId,
     sha256: current.sha256,
-    signedAt: recorded.signedAt,
+    signedAt: now,
   };
 }
 

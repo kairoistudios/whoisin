@@ -98,7 +98,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
         hasExistingContract: form.hasExistingContract === "true",
         existingContractEndDate: form.existingContractEndDate || null,
         answers,
-        uploadR2Key: form.uploadR2Key || null,
         uploadSha256: form.uploadSha256 || null,
       });
       return { ok: true as const, message: "Existing-contract check saved." };
@@ -301,10 +300,7 @@ export default function OfferDetail({ loaderData }: Route.ComponentProps) {
               Answers JSON
               <input type="text" name="answersJson" defaultValue="{}" />
             </label>
-            <label>
-              Upload key (deferred R2)
-              <input type="text" name="uploadR2Key" />
-            </label>
+            <p>Upload keys are issued by the server. Private R2 is deferred.</p>
             <label>
               Upload SHA-256
               <input type="text" name="uploadSha256" />

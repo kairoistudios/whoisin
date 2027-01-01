@@ -92,11 +92,13 @@ export const templateCreateSchema = z.object({
   vendorId: z.string().trim().optional(),
   version: z.coerce.number().int().min(1),
   bodyR2Key: z.string().trim().min(1).max(240),
-  body: z.string().trim().max(20000).optional(),
+  body: z.string().trim().min(1).max(20000),
   sha256: z
     .string()
     .trim()
-    .regex(/^[a-f0-9]{64}$/i, "sha256 must be a 64-character hex digest."),
+    .regex(/^[a-f0-9]{64}$/i, "sha256 must be a 64-character hex digest.")
+    .optional()
+    .or(z.literal("")),
 });
 
 export function parseTiersFromForm(form: FormData): z.infer<typeof tierScheduleSchema> {
