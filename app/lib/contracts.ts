@@ -45,6 +45,14 @@ export function canSignContract(status: string): boolean {
   return status === "awaiting_signature" || status === "draft";
 }
 
+/** Signing is allowed only while the commitment is locked and the contract is unsigned. */
+export function contractIsSignable(input: {
+  contractStatus: string;
+  commitmentStatus: string | null | undefined;
+}): boolean {
+  return input.commitmentStatus === "locked" && canSignContract(input.contractStatus);
+}
+
 export function contractStorageKey(communityId: string, contractId: string): string {
   return `${communityId}/contracts/${contractId}.txt`;
 }
