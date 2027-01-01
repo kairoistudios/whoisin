@@ -1,5 +1,16 @@
 # QA results
 
+## Latest run (step 3)
+
+[Who Is In v1 step 3 at 198b154](step3-198b154.md), finished 2027-01-01T18:50Z UTC / 01/01/2027, 13:50 EST.
+
+| Environment | URL | Verdict | Passed | Failed | Blocked | Not verified | Not run |
+|---|---|---|---:|---:|---:|---:|---:|
+| dev | https://whoisin-dev.johnny-f67.workers.dev | **FAIL** | 23 | 1 | 1 | 0 | 0 |
+| demo | https://whoisin-demo.johnny-f67.workers.dev | **PASS** | 6 | 0 | 0 | 0 | 1 |
+
+Dev fails because a tier save with the currency field left out is accepted and stored as USD (POST `/communities/01SYNC0MMVNTY0000000000001/admin/offers/01MB993SZYKHP1TQ2C3K8P7BRK`, platform, 200 "Tier schedule saved."). Role denials, offer visibility, vendor review and status transitions passed. `/assets/*.js` is served as `text/plain` on both environments, so client scripts do not load (not scored). Magic-link email delivery is still blocked because mail is not configured. Demo was checked read-only.
+
 ## Latest run (step 2 retest)
 
 [Who Is In v1 step 2 retest at 37df7a7](step2-retest-37df7a7.md), finished 2027-01-01T18:22:58Z UTC / 01/01/2027, 13:22:58 EST.
