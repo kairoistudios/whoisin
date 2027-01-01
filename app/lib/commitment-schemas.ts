@@ -22,21 +22,12 @@ export const existingContractCheckSchema = z
       .or(z.literal("")),
   })
   .superRefine((value, ctx) => {
-    if (value.method === "upload") {
-      if (!value.uploadR2Key) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Upload checks need an upload key.",
-          path: ["uploadR2Key"],
-        });
-      }
-      if (!value.uploadSha256) {
-        ctx.addIssue({
-          code: "custom",
-          message: "Upload checks need a SHA-256 digest.",
-          path: ["uploadSha256"],
-        });
-      }
+    if (value.method === "upload" && !value.uploadSha256) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Upload checks need a SHA-256 digest.",
+        path: ["uploadSha256"],
+      });
     }
   });
 

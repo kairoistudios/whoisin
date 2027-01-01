@@ -21,6 +21,7 @@ import {
 } from "./commitments";
 import { getMembership, requireCommunityAccess } from "./guards.server";
 import { createId, nowIso } from "./ids";
+import { existingContractStorageKey } from "./uploads.server";
 import { isVendorApprovedForCommunity, isVendorUser } from "./vendors.server";
 import { tierForLockedCount } from "./tier-engine";
 import {
@@ -293,10 +294,8 @@ export async function createExistingContractCheck(
   );
   await requireOpenOffer(db, input.communityId, input.offerId);
 
-  if (input.method === "upload") {
-    if (!input.uploadR2Key || !input.uploadSha256) {
-      badRequest("Upload checks need an upload key and SHA-256 digest.");
-    }
+  if (input.method === "upload" && !input.uploadSha256) {
+    badRequest("Upload checks need a SHA-256 digest.");
   }
 
   const id = createId();
@@ -306,7 +305,10 @@ export async function createExistingContractCheck(
     offerId: input.offerId,
     householdId: membership.householdId!,
     method: input.method,
-    uploadR2Key: input.method === "upload" ? (input.uploadR2Key ?? null) : null,
+    uploadR2Key:
+      input.method === "upload"
+        ? existingContractStorageKey(input.communityId, id)
+        : null,
     uploadSha256:
       input.method === "upload" ? (input.uploadSha256?.toLowerCase() ?? null) : null,
     answers:
