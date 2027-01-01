@@ -1,5 +1,16 @@
 # QA results
 
+## Latest run (step 3 retest)
+
+[Who Is In v1 step 3 retest at 7c14144](step3-retest-7c14144.md), finished 2027-01-01T19:08:02Z UTC / 01/01/2027, 14:08:02 EST.
+
+| Environment | URL | Verdict | Passed | Failed | Blocked | Not verified | Not run |
+|---|---|---|---:|---:|---:|---:|---:|
+| dev | https://whoisin-dev.johnny-f67.workers.dev | **FAIL** | 17 | 1 | 1 | 0 | 0 |
+| demo | https://whoisin-demo.johnny-f67.workers.dev | **FAIL** | 5 | 1 | 0 | 0 | 1 |
+
+The currency fix works: a tier save with `currency_N` left out returns 400 and writes nothing. The step 3 suite and step 2 smoke passed, and hydration ran on every page checked with 0 CSP violations. Both environments fail because `/assets/*` responses have no `X-Content-Type-Options: nosniff`, although the MIME types are now correct. Magic-link email delivery is still blocked because mail is not configured. Demo was checked read-only.
+
 ## Latest run (step 3)
 
 [Who Is In v1 step 3 at 198b154](step3-198b154.md), finished 2027-01-01T18:50Z UTC / 01/01/2027, 13:50 EST.
