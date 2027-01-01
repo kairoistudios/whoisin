@@ -284,6 +284,47 @@ describe("schema migrations", () => {
   });
 });
 
+const SEEDED_TABLES = [
+  "users",
+  "communities",
+  "households",
+  "resident_imports",
+  "resident_records",
+  "memberships",
+  "admin_change_events",
+  "admin_concerns",
+  "vendors",
+  "vendor_users",
+  "vendor_applications",
+  "vendor_community_approvals",
+  "categories",
+  "contract_templates",
+  "offers",
+  "tiers",
+  "existing_contract_checks",
+  "commitments",
+  "tier_snapshots",
+  "contracts",
+  "signature_records",
+  "payment_records",
+  "cancellations",
+  "announcements",
+  "offer_discussion_posts",
+  "notifications",
+  "audit_logs",
+] as const;
+
+function seededRowCounts(db: Database.Database): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const table of SEEDED_TABLES) {
+    const row = db.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get() as {
+      count: number;
+    };
+    counts[table] = row.count;
+  }
+  return counts;
+}
+
 describe("seed", () => {
   it("applies synthetic seed data cleanly and can be re-run", () => {
     const db = openMemoryDb();
@@ -308,6 +349,62 @@ describe("seed", () => {
       )
       .get("01SYN0FFERLAWN000000000001") as { count: number };
     expect(locked.count).toBe(1);
+
+    db.close();
+  });
+
+  it("runs the seed twice in a row on a fresh database", () => {
+    const db = openMemoryDb();
+    const files = applyMigrations(db);
+    expect(files).toEqual([
+      "0000_init_schema.sql",
+      "0001_immutability_triggers.sql",
+      "0002_glorious_mephistopheles.sql",
+      "0003_auth_enrollment.sql",
+    ]);
+
+    expect(() => applySeed(db)).not.toThrow();
+    const countsAfterFirst = seededRowCounts(db);
+    expect(() => applySeed(db)).not.toThrow();
+    expect(seededRowCounts(db)).toEqual(countsAfterFirst);
+
+    db.close();
+  });
+
+  it("converges mutated seeded columns on re-run without changing row counts", () => {
+    const db = openMemoryDb();
+    applyMigrations(db);
+    applySeed(db);
+
+    const countsAfterSeed = seededRowCounts(db);
+
+    db.prepare("UPDATE users SET email_verified = 0").run();
+    db.prepare(
+      "UPDATE communities SET invite_token_hash = ? WHERE slug = ?",
+    ).run("mutated-invite-token-hash", "example-oaks");
+
+    applySeed(db);
+
+    const verified = db
+      .prepare("SELECT email_verified FROM users ORDER BY email")
+      .all() as Array<{ email_verified: number }>;
+    expect(verified.map((row) => row.email_verified)).toEqual([1, 1, 1, 1, 1]);
+
+    const community = db
+      .prepare(
+        "SELECT invite_token_hash, current_admin_membership_id FROM communities WHERE slug = ?",
+      )
+      .get("example-oaks") as {
+      invite_token_hash: string;
+      current_admin_membership_id: string;
+    };
+    expect(community.invite_token_hash).toBe(
+      "eb8a9f854c6fcc428fe18630227c5f650aff39f1090f3f2bfe326527637bb727",
+    );
+    expect(community.current_admin_membership_id).toBe(
+      "01SYNMEMBADM1N000000000001",
+    );
+    expect(seededRowCounts(db)).toEqual(countsAfterSeed);
 
     db.close();
   });
