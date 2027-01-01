@@ -1,10 +1,12 @@
 # Who Is In release ledger
 
-Owner: deploy-bot. Updated 2027-01-01 2:51 PM ET.
+Owner: deploy-bot. Updated 2027-01-01 3:03 PM ET.
 
 ## Status
 
-Who Is In step 4 (commitments and the tier engine) is deployed to `dev` and `demo` from `kairoistudios/whoisin` `main` at `b465fb29aa0cf114687bb647949da819c9ac16ba` (PR #21). Both environments are `qa-passed` at `b465fb2`: dev `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f` (version 8), demo `e3f3bbfa-b682-44f2-9a58-18579fe01b9a` (version 8). Deployed at 2:39 PM ET on 2027-01-01. Migration 0004 was applied and all checks passed. No rollback was needed. qa-bot passed `b465fb2` on dev (16 pass, 1 blocked) and demo (6/6, read-only) at 2:51 PM ET on 2027-01-01.
+Who Is In step 5 (contracts and click-to-sign) is deployed to `dev` and `demo` from `kairoistudios/whoisin` `main` at `3731652912c268ee027df6def0bf6a5a17e4683a` (PR #24). Both environments are `staged` at `3731652`: dev `2c1c56b9-c6a8-4079-ad75-a4103ad14907` (version 9), demo `b1c7383e-6553-4c90-9eff-136f4d721294` (version 9). Deployed at 3:02 PM ET on 2027-01-01. Migration 0005 was applied and all checks passed. No rollback was needed.
+
+Previous deployment: Who Is In step 4 (commitments and the tier engine) is deployed to `dev` and `demo` from `kairoistudios/whoisin` `main` at `b465fb29aa0cf114687bb647949da819c9ac16ba` (PR #21). Both environments are `qa-passed` at `b465fb2`: dev `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f` (version 8), demo `e3f3bbfa-b682-44f2-9a58-18579fe01b9a` (version 8). Deployed at 2:39 PM ET on 2027-01-01. Migration 0004 was applied and all checks passed. No rollback was needed. qa-bot passed `b465fb2` on dev (16 pass, 1 blocked) and demo (6/6, read-only) at 2:51 PM ET on 2027-01-01.
 
 Previous deployment: Who Is In is deployed to `dev` and `demo` from `kairoistudios/whoisin` `main` at `d64b6d336c4a6ea0ecf11c099bb6190597db9901` (PR #18, nosniff on static assets and favicon). Both environments are `qa-passed` at `d64b6d3`: dev `b4587ca4-5f6b-44ff-b32f-dd112e8b30fa` (version 7), demo `bcd8a294-ee1b-45e1-b511-b161a291c7bb` (version 7). Deployed at 2:15 PM ET on 2027-01-01. All checks passed at 2:17 PM ET. No rollback was needed. qa-bot passed `d64b6d3` on dev (18/18) and demo (9/9, read-only) at 2:22 PM ET on 2027-01-01.
 
@@ -34,6 +36,8 @@ Prod/pilot is not deployed. No domain swap happens without Johnny's explicit app
 
 | Env | Step | State | Commit | Worker | Version ID | Deployment ID | Live URL | D1 | R2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dev | 5 | staged | `3731652912c268ee027df6def0bf6a5a17e4683a` | `whoisin-dev` | `2c1c56b9-c6a8-4079-ad75-a4103ad14907` (version 9) | `6de3b2d1-9e77-4655-9c72-ff90b22f2e37` | https://whoisin-dev.johnny-f67.workers.dev | `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425` | deferred (Johnny, 2027-01-01) |
+| demo | 5 | staged | `3731652912c268ee027df6def0bf6a5a17e4683a` | `whoisin-demo` | `b1c7383e-6553-4c90-9eff-136f4d721294` (version 9) | `86d85d47-d334-4582-b7a4-f37ed704ea78` | https://whoisin-demo.johnny-f67.workers.dev | `whoisin-demo`, `db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1` | deferred (Johnny, 2027-01-01) |
 | dev | 4 | qa-passed (last qa-passed; rollback target) | `b465fb29aa0cf114687bb647949da819c9ac16ba` | `whoisin-dev` | `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f` (version 8) | `bd66cfde-a12e-4aa3-9561-78913d86420c` | https://whoisin-dev.johnny-f67.workers.dev | `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425` | deferred (Johnny, 2027-01-01) |
 | demo | 4 | qa-passed (last qa-passed; rollback target) | `b465fb29aa0cf114687bb647949da819c9ac16ba` | `whoisin-demo` | `e3f3bbfa-b682-44f2-9a58-18579fe01b9a` (version 8) | `8b6638a6-7c00-4ab2-bfb2-fa1b1b183e13` | https://whoisin-demo.johnny-f67.workers.dev | `whoisin-demo`, `db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1` | deferred (Johnny, 2027-01-01) |
 | dev | 3 static headers fix | qa-passed | `d64b6d336c4a6ea0ecf11c099bb6190597db9901` | `whoisin-dev` | `b4587ca4-5f6b-44ff-b32f-dd112e8b30fa` (version 7) | `8bd99de6-46bf-445c-b701-fd0d0427a673` | https://whoisin-dev.johnny-f67.workers.dev | `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425` | deferred (Johnny, 2027-01-01) |
@@ -60,6 +64,8 @@ The asset content-type fix redeploy of `198b154` went live at 1:53 PM ET on 2027
 
 | Worker | Version ID | Bindings |
 | --- | --- | --- |
+| `whoisin-dev` | `2c1c56b9-c6a8-4079-ad75-a4103ad14907` (step 5, `3731652`) | `DB` (d1, `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425`), `EMAIL` (send_email), `ENVIRONMENT`=`dev`, `BETTER_AUTH_URL`=`https://whoisin-dev.johnny-f67.workers.dev`, `MAILER_IMPLEMENTATION`=`cloudflare`, `EMAIL_ENFORCE_ALLOWLIST`=`true`, `EMAIL_ALLOWED_RECIPIENTS`=`` (empty), `MAIL_FROM`=`noreply@example.test`, `BETTER_AUTH_SECRET` (secret_text, kept from the previous version, value not recorded), static assets |
+| `whoisin-demo` | `b1c7383e-6553-4c90-9eff-136f4d721294` (step 5, `3731652`) | `DB` (d1, `whoisin-demo`, `db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1`), `EMAIL` (send_email), `ENVIRONMENT`=`demo`, `BETTER_AUTH_URL`=`https://whoisin-demo.johnny-f67.workers.dev`, `MAILER_IMPLEMENTATION`=`cloudflare`, `EMAIL_ENFORCE_ALLOWLIST`=`true`, `EMAIL_ALLOWED_RECIPIENTS`=`` (empty), `MAIL_FROM`=`noreply@example.test`, `BETTER_AUTH_SECRET` (secret_text, kept from the previous version, value not recorded), static assets |
 | `whoisin-dev` | `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f` (step 4, `b465fb2`) | `DB` (d1, `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425`), `EMAIL` (send_email), `ENVIRONMENT`=`dev`, `BETTER_AUTH_URL`=`https://whoisin-dev.johnny-f67.workers.dev`, `MAILER_IMPLEMENTATION`=`cloudflare`, `EMAIL_ENFORCE_ALLOWLIST`=`true`, `EMAIL_ALLOWED_RECIPIENTS`=`` (empty), `MAIL_FROM`=`noreply@example.test`, `BETTER_AUTH_SECRET` (secret_text, kept from the previous version, value not recorded), static assets |
 | `whoisin-demo` | `e3f3bbfa-b682-44f2-9a58-18579fe01b9a` (step 4, `b465fb2`) | `DB` (d1, `whoisin-demo`, `db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1`), `EMAIL` (send_email), `ENVIRONMENT`=`demo`, `BETTER_AUTH_URL`=`https://whoisin-demo.johnny-f67.workers.dev`, `MAILER_IMPLEMENTATION`=`cloudflare`, `EMAIL_ENFORCE_ALLOWLIST`=`true`, `EMAIL_ALLOWED_RECIPIENTS`=`` (empty), `MAIL_FROM`=`noreply@example.test`, `BETTER_AUTH_SECRET` (secret_text, kept from the previous version, value not recorded), static assets |
 | `whoisin-dev` | `b4587ca4-5f6b-44ff-b32f-dd112e8b30fa` (`d64b6d3`) | `DB` (d1, `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425`), `EMAIL` (send_email), `ENVIRONMENT`=`dev`, `BETTER_AUTH_URL`=`https://whoisin-dev.johnny-f67.workers.dev`, `MAILER_IMPLEMENTATION`=`cloudflare`, `EMAIL_ENFORCE_ALLOWLIST`=`true`, `EMAIL_ALLOWED_RECIPIENTS`=`` (empty), `MAIL_FROM`=`noreply@example.test`, `BETTER_AUTH_SECRET` (secret_text, kept from the previous version, value not recorded), static assets |
@@ -82,6 +88,14 @@ Each step 2 `BETTER_AUTH_SECRET` was generated separately (48 random bytes, base
 Compatibility date `2026-12-31`, flag `nodejs_compat`. Static asset `_headers` rule `/assets/*` sets `Cache-Control: public, max-age=31536000, immutable`. Source maps were not uploaded.
 
 ## Database
+
+### Step 5 (`3731652`)
+
+Applied `drizzle/0005_contracts_d1_body.sql` once to each database at 3:02 PM ET on 2027-01-01. It adds two nullable text columns: `contract_templates.body` and `contracts.rendered_body`. Both were confirmed with `PRAGMA table_info`. Each database now has 6 rows in `d1_migrations`, 0000 through 0005.
+
+Re-ran `scripts/seed.sql` on both databases (29 statements, split with comments handled). Row counts across all 32 tables were unchanged on both. Each database has 1 contract template, 1 contract, and 1 signature record. `PRAGMA foreign_key_check` returned no rows on both.
+
+The updated seed filled `contract_templates.body` and `contracts.rendered_body` for the existing synthetic template and contract. On both databases, the existing synthetic signature `01SYNS1GNATVRE000000000001` still has its original placeholder hash (`bbbb...`), while the seeded contract now has the real SHA-256 (`2418adfc...`). The signature seed uses `DO NOTHING` because `signature_records` is append-only. QA should test signing on a newly created contract.
 
 ### Step 4 (`b465fb2`)
 
@@ -202,6 +216,20 @@ Row counts, identical in dev and demo:
 | vendors | 1 |
 
 ## Health checks
+
+### Step 5 (`3731652`), checked 2027-01-01 3:03 PM ET
+
+Built each environment separately. The Wrangler config is unchanged. Both uploads used `keep_bindings: ["secret_text", "secret_key"]`, and the Versions API shows bindings identical to the previous versions. Both environments serve the new `/assets/manifest-ad384341.js` on workers.dev only.
+
+| Env | Check | Result |
+| --- | --- | --- |
+| dev | `GET /api/health` | 200, `{"ok":true,"environment":"dev","d1":{"ok":true}}` |
+| demo | `GET /api/health` | 200, `{"ok":true,"environment":"demo","d1":{"ok":true}}` |
+| both | `GET /`, `GET /sign-in`, join page | 200, with Worker security headers. |
+| both | Contract view, contract document, signing POST, `/platform/templates` | Signed-out requests return 302 to sign-in. No 500 responses. |
+| both | 14 other signed-out protected routes | 302 to sign-in. |
+| both | `check-assets.sh` | Exit 0. 37 of 37 files return 200 with correct content types, matching bytes, and nosniff: 34 `.js`, 2 `.css`, and `/favicon.ico`. |
+| both | `browser-check.mjs` on `/sign-in` | 0 console errors, 0 page errors, 0 CSP violations, hydration ran. |
 
 ### Step 4 (`b465fb2`), checked 2027-01-01 2:39 PM ET
 
@@ -442,12 +470,14 @@ qa-bot step 4 at 2:51 PM ET on 2027-01-01, `b465fb2`.
 
 ## Release gate
 
-- A version is `staged` after it is deployed and its health checks pass. Step 4 `b465fb2` is `qa-passed` on both environments (dev `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f`, demo `e3f3bbfa-b682-44f2-9a58-18579fe01b9a`). `b465fb2` is now the last `qa-passed` version and the rollback target for future deploys. `d64b6d3` remains `qa-passed` on both environments (dev `b4587ca4-5f6b-44ff-b32f-dd112e8b30fa`, demo `bcd8a294-ee1b-45e1-b511-b161a291c7bb`). `7c14144` is `staged` on both environments (dev `5f897e86-d758-49d9-8523-3733661d64b9`, demo `60a26620-347d-4fb6-8583-2a450cfbfc7a`) and failed QA at 2:08 PM ET because nosniff was missing on static assets. Its rollback target is the MIME-fixed `198b154`. Step 3 `198b154` is `staged` on both environments, now on the asset content-type fix versions (dev `40632a01-fe6b-471b-88e6-69ce2a82fce9`, demo `beb071a0-717e-49aa-9e93-99e52594a1d9`). qa-bot's 1:50 PM ET run on dev was FAIL (23 pass, 1 fail, 1 blocked). `37df7a7` remains `qa-passed` on both environments (dev `ebe1d343-6366-4ee6-a24a-14f79adf7604`, demo `15c8d628-3c6c-40a0-82f4-1323e38c6080`). Step 2 `46519d1` is superseded after QA FAIL. Step 1 remains `qa-passed` at `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336`. Neither environment is `approved` for prod, and prod/pilot is not deployed.
+- A version is `staged` after it is deployed and its health checks pass. Step 5 `3731652` is `staged` on both environments (dev `2c1c56b9-c6a8-4079-ad75-a4103ad14907`, demo `b1c7383e-6553-4c90-9eff-136f4d721294`) and has not been through QA. Its rollback target is `b465fb2`. Step 4 `b465fb2` is `qa-passed` on both environments (dev `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f`, demo `e3f3bbfa-b682-44f2-9a58-18579fe01b9a`). `b465fb2` is now the last `qa-passed` version and the rollback target for future deploys. `d64b6d3` remains `qa-passed` on both environments (dev `b4587ca4-5f6b-44ff-b32f-dd112e8b30fa`, demo `bcd8a294-ee1b-45e1-b511-b161a291c7bb`). `7c14144` is `staged` on both environments (dev `5f897e86-d758-49d9-8523-3733661d64b9`, demo `60a26620-347d-4fb6-8583-2a450cfbfc7a`) and failed QA at 2:08 PM ET because nosniff was missing on static assets. Its rollback target is the MIME-fixed `198b154`. Step 3 `198b154` is `staged` on both environments, now on the asset content-type fix versions (dev `40632a01-fe6b-471b-88e6-69ce2a82fce9`, demo `beb071a0-717e-49aa-9e93-99e52594a1d9`). qa-bot's 1:50 PM ET run on dev was FAIL (23 pass, 1 fail, 1 blocked). `37df7a7` remains `qa-passed` on both environments (dev `ebe1d343-6366-4ee6-a24a-14f79adf7604`, demo `15c8d628-3c6c-40a0-82f4-1323e38c6080`). Step 2 `46519d1` is superseded after QA FAIL. Step 1 remains `qa-passed` at `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336`. Neither environment is `approved` for prod, and prod/pilot is not deployed.
 - No version is promoted to prod without its staging and QA gate recorded here.
 - No prod domain swap happens without Johnny's explicit approval.
 - No paid Cloudflare service is enabled without Johnny's explicit approval.
 
 ## Rollback
+
+Step 5 `3731652` rollback targets are the `b465fb2` versions: dev `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f`, demo `e3f3bbfa-b682-44f2-9a58-18579fe01b9a`. Rolling back the Worker does not undo migration 0005; both added columns remain. Step 4 `b465fb2` remains compatible with the 0005 schema, based on source review. Both new columns are nullable text with no default, and no existing table, column, index, or trigger was removed or changed. Step 4 uses Drizzle, which names the columns it reads and writes, so it ignores the two new columns. Existing contract data remains. While rolled back, locking a commitment would not create the new step 5 contract, and the contract view and document routes would be unavailable.
 
 A Worker rollback from step 4 does not undo migration 0004. The partial unique index remains in place. Step 3 `d64b6d3` is compatible with migration 0004, based on a source review before the migration: the migration only relaxes the tiers uniqueness index and removes no table or column. Step 3 reads only tiers where `deleted_at IS NULL`, uses plain inserts without referring to the index, and still gets uniqueness for active tiers. After a Worker rollback, saving a draft offer's tiers in step 3 would hard-delete that offer's tier rows, including soft-deleted history, and closing or withdrawing an offer would not run step 4's automatic withdrawal of open commitments.
 
@@ -518,3 +548,4 @@ Use `whoisin-demo` and `e3f3bbfa-b682-44f2-9a58-18579fe01b9a` for the demo Worke
 - 2027-01-01 2:22 PM ET: qa-bot passed d64b6d3 on dev (18/18) and demo (9/9, read-only). Both qa-passed.
 - 2027-01-01 2:39 PM ET: deployed step 4 `b465fb29aa0cf114687bb647949da819c9ac16ba` (PR #21, commitments and the tier engine) to `dev` and `demo`. Applied migration `0004_tier_position_partial_unique.sql` to both databases (5 migrations each) and re-ran the seed with no count changes. Versions: dev `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f` (deployment `bd66cfde-a12e-4aa3-9561-78913d86420c`), demo `e3f3bbfa-b682-44f2-9a58-18579fe01b9a` (deployment `8b6638a6-7c00-4ab2-bfb2-fa1b1b183e13`). Both `staged`. All checks passed. Rollback target: `d64b6d3`, last `qa-passed`, dev `b4587ca4-5f6b-44ff-b32f-dd112e8b30fa`, demo `bcd8a294-ee1b-45e1-b511-b161a291c7bb`. A Worker rollback does not undo 0004.
 - 2027-01-01 2:51 PM ET: qa-bot passed b465fb2 on dev (16 pass, 1 blocked) and demo (6/6, read-only). Both qa-passed.
+- 2027-01-01 3:02 PM ET: deployed step 5 `3731652912c268ee027df6def0bf6a5a17e4683a` (PR #24, contracts and click-to-sign) to `dev` and `demo`. Applied migration `0005_contracts_d1_body.sql` to both databases (6 migrations each) and re-ran the seed with no count changes. Versions: dev `2c1c56b9-c6a8-4079-ad75-a4103ad14907` (deployment `6de3b2d1-9e77-4655-9c72-ff90b22f2e37`), demo `b1c7383e-6553-4c90-9eff-136f4d721294` (deployment `86d85d47-d334-4582-b7a4-f37ed704ea78`). Both `staged`. All checks passed. Rollback target: `b465fb2`, dev `a8c8a81a-1d7c-4747-a9e5-4aaf359a260f`, demo `e3f3bbfa-b682-44f2-9a58-18579fe01b9a`. A Worker rollback does not undo 0005.
