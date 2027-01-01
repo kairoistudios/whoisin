@@ -132,6 +132,10 @@ interface VendorApplication {
   status: "submitted" | "in_review" | "approved" | "rejected";
   created_at: Ts;
 }
+// Platform gate: a pre-approved invite is issued by the platform team after its review, so claiming it
+// sets Vendor.platform_review_status = "approved" (reviewed_by = the invite's issuer). A "request"
+// application always waits for platform review. Either way, each community must still approve the
+// vendor (VendorCommunityApproval) before it can appear on that community's offers.
 
 interface VendorCommunityApproval {
   id: Id;
@@ -152,6 +156,8 @@ interface Category {
   review_status: "pending" | "approved" | "rejected"; // platform team reviews every new category
   created_by: Id;
 }
+// Only the platform team creates categories. New ones start "pending" and need an explicit platform
+// review before offers can use them. Vendors and administrators can't create categories in v1.
 
 // ---------- Offers and tiers ----------
 
@@ -185,15 +191,24 @@ interface FeeConfig {
 interface Tier {
   id: Id;
   offer_id: Id;
-  position: number;         // 0 = base tier
-  min_households: number;   // inclusive
-  max_households?: number;  // inclusive; null = no upper bound
+  position: number;         // 0 = base tier; unique per offer among rows WHERE deleted_at IS NULL
+  min_households: number;   // inclusive; position 0 starts at 0
+  max_households?: number;  // inclusive; null = no upper bound (last tier only)
   price_cents: number;
   price_unit: string;       // e.g. "per_visit", "per_month", "per_project"
   service_level: string;
   duration?: string;
   service_model?: string;
 }
+// Who: the platform team defines the tier schedule; the community admin posts the offer. Vendor users
+// can't propose offers or tiers in v1 (vendor deals are negotiated before homeowners sign up).
+// Shape: ranges are contiguous with no gaps or overlaps (next.min = prev.max + 1), the first tier
+// starts at 0, and only the last tier may be open-ended. Validated when the schedule is saved.
+// Immutability: the schedule is editable only while the offer is "draft". Once the offer opens, its
+// tiers never change; the tier engine relies on this. To change terms, withdraw the offer and post a
+// new one. Replacing a draft schedule soft-deletes the old rows (partial unique on
+// (offer_id, position) WHERE deleted_at IS NULL), so draft history stays in line with the
+// soft-delete convention.
 
 // ---------- Commitments ----------
 
@@ -392,7 +407,7 @@ interface AuditLog {
 ### State rules
 
 - Commitment: `open` (soft only) → `locked` (hard on create, or soft after lock-in) → `canceled`. `open` → `withdrawn` when the homeowner drops a soft commitment or the offer is withdrawn. `canceled` and `withdrawn` are terminal. Re-committing after either creates a new row; it never reopens the old one.
-- Offer: `draft` → `open` → `closed` | `withdrawn`.
+- Offer: `draft` → `open` → `closed` | `withdrawn`. Tier schedule is frozen from `open` onward.
 - Contract: `draft` → `awaiting_signature` → `signed` → `ended`; any pre-signed state → `void`.
 
 ---
