@@ -460,7 +460,9 @@ export const tiers = sqliteTable(
     deletedAt: optionalTs("deleted_at"),
   },
   (table) => [
-    uniqueIndex("tiers_offer_position_unique").on(table.offerId, table.position),
+    uniqueIndex("tiers_offer_position_unique")
+      .on(table.offerId, table.position)
+      .where(sql`${table.deletedAt} is null`),
     index("tiers_offer_id_idx").on(table.offerId),
     check("tiers_position", sql`${table.position} >= 0`),
     check("tiers_min_households", sql`${table.minHouseholds} >= 0`),

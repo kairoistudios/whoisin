@@ -211,6 +211,15 @@ ON CONFLICT(id) DO UPDATE SET
   has_existing_contract = excluded.has_existing_contract,
   created_at = excluded.created_at;
 
+-- Extra active rows from local walkthroughs would collide with the partial
+-- unique index when seeded commitments are restored to open/locked.
+UPDATE commitments
+SET status = 'canceled', updated_at = '2027-01-01T00:00:00.000Z'
+WHERE offer_id = '01SYN0FFERLAWN000000000001'
+  AND household_id IN ('01SYNH0VSEH01D000000000001', '01SYNH0VSEH01D000000000002')
+  AND status IN ('open', 'locked')
+  AND id NOT IN ('01SYNC0MM1THARD00000000001', '01SYNC0MM1TS0FT00000000002');
+
 INSERT INTO commitments (id, community_id, offer_id, household_id, created_by_membership_id, kind, target_tier_id, status, start_date, existing_contract_check_id, locked_at, created_at, updated_at) VALUES
   ('01SYNC0MM1THARD00000000001', '01SYNC0MMVNTY0000000000001', '01SYN0FFERLAWN000000000001', '01SYNH0VSEH01D000000000001', '01SYNMEMB0WNERA00000000001', 'hard', NULL, 'locked', NULL, '01SYNCHECKAAAA000000000001', '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z'),
   ('01SYNC0MM1TS0FT00000000002', '01SYNC0MMVNTY0000000000001', '01SYN0FFERLAWN000000000001', '01SYNH0VSEH01D000000000002', '01SYNMEMB0WNERB00000000002', 'soft', '01SYNT1ERNEXT0000000000002', 'open', NULL, '01SYNCHECKBBBB000000000002', NULL, '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z')

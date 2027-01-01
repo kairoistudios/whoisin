@@ -35,6 +35,7 @@ describe("schema migrations", () => {
       "0001_immutability_triggers.sql",
       "0002_glorious_mephistopheles.sql",
       "0003_auth_enrollment.sql",
+      "0004_tier_position_partial_unique.sql",
     ]);
 
     const index = migrated
@@ -45,7 +46,45 @@ describe("schema migrations", () => {
     expect(index.sql).toMatch(/WHERE/i);
     expect(index.sql).toMatch(/'open'/);
     expect(index.sql).toMatch(/'locked'/);
+
+    const tierIndex = migrated
+      .prepare(
+        "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+      )
+      .get("tiers_offer_position_unique") as { sql: string };
+    expect(tierIndex.sql).toMatch(/WHERE/i);
+    expect(tierIndex.sql).toMatch(/deleted_at/i);
     migrated.close();
+  });
+
+  it("allows a live tier to reuse a position after the previous row is soft-deleted", () => {
+    applySeed(db);
+    db.prepare("UPDATE tiers SET deleted_at = ? WHERE id = ?").run(
+      "2027-01-02T00:00:00.000Z",
+      "01SYNT1ERBASE0000000000001",
+    );
+    db.prepare(
+      `INSERT INTO tiers (
+        id, offer_id, position, min_households, max_households, price_cents,
+        currency, price_unit, service_level
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      "01TESTT1ERBASE000000000099",
+      "01SYN0FFERLAWN000000000001",
+      0,
+      0,
+      1,
+      4400,
+      "USD",
+      "per_visit",
+      "Replacement base",
+    );
+    const live = db
+      .prepare(
+        "SELECT id FROM tiers WHERE offer_id = ? AND position = 0 AND deleted_at IS NULL",
+      )
+      .get("01SYN0FFERLAWN000000000001") as { id: string };
+    expect(live.id).toBe("01TESTT1ERBASE000000000099");
   });
 
   it("rejects a duplicate open or locked commitment for the same household and offer", () => {
@@ -355,6 +394,39 @@ describe("seed", () => {
     db.close();
   });
 
+  it("re-seeds after a household re-commits on the seeded offer", () => {
+    const db = openMemoryDb();
+    applyMigrations(db);
+    applySeed(db);
+
+    db.prepare("UPDATE commitments SET status = ?, updated_at = ? WHERE id = ?").run(
+      "canceled",
+      "2027-01-02T00:00:00.000Z",
+      "01SYNC0MM1TS0FT00000000002",
+    );
+    insertContractCheck(db, {
+      id: "01SYNCHECKBBBB000000000088",
+      householdId: "01SYNH0VSEH01D000000000002",
+    });
+    insertOpenCommitment(db, {
+      id: "01SYNREC0MM1TWALK000000001",
+      householdId: "01SYNH0VSEH01D000000000002",
+      membershipId: "01SYNMEMB0WNERB00000000002",
+      checkId: "01SYNCHECKBBBB000000000088",
+    });
+
+    expect(() => applySeed(db)).not.toThrow();
+    const seeded = db
+      .prepare("SELECT status FROM commitments WHERE id = ?")
+      .get("01SYNC0MM1TS0FT00000000002") as { status: string };
+    const extra = db
+      .prepare("SELECT status FROM commitments WHERE id = ?")
+      .get("01SYNREC0MM1TWALK000000001") as { status: string };
+    expect(seeded.status).toBe("open");
+    expect(extra.status).toBe("canceled");
+    db.close();
+  });
+
   it("runs the seed twice in a row on a fresh database", () => {
     const db = openMemoryDb();
     const files = applyMigrations(db);
@@ -363,6 +435,7 @@ describe("seed", () => {
       "0001_immutability_triggers.sql",
       "0002_glorious_mephistopheles.sql",
       "0003_auth_enrollment.sql",
+      "0004_tier_position_partial_unique.sql",
     ]);
 
     expect(() => applySeed(db)).not.toThrow();
