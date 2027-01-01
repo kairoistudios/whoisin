@@ -1,15 +1,15 @@
 -- SYNTHETIC seed data only. Fake names, example.com / example.test emails,
 -- and obviously fake street addresses. Safe to re-run: inserts use OR IGNORE.
 
-INSERT OR IGNORE INTO users (id, email, name, phone, platform_role, created_at) VALUES
-  ('01SYNP1ATF0RM0000000000001', 'pat.platform@example.test', 'Pat Platform', NULL, 'platform_team', '2027-01-01T00:00:00.000Z'),
-  ('01SYNADM1N0000000000000001', 'alex.admin@example.com', 'Alex Admin', NULL, 'none', '2027-01-01T00:00:00.000Z'),
-  ('01SYN0WNERAAAA000000000001', 'avery.homeowner@example.com', 'Avery Homeowner', NULL, 'none', '2027-01-01T00:00:00.000Z'),
-  ('01SYN0WNERBBBB000000000002', 'blake.homeowner@example.com', 'Blake Homeowner', NULL, 'none', '2027-01-01T00:00:00.000Z'),
-  ('01SYNVEND0R000000000000001', 'casey.vendor@example.com', 'Casey Vendor', NULL, 'none', '2027-01-01T00:00:00.000Z');
+INSERT OR IGNORE INTO users (id, email, name, phone, platform_role, created_at, email_verified, updated_at) VALUES
+  ('01SYNP1ATF0RM0000000000001', 'pat.platform@example.test', 'Pat Platform', NULL, 'platform_team', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
+  ('01SYNADM1N0000000000000001', 'alex.admin@example.com', 'Alex Admin', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
+  ('01SYN0WNERAAAA000000000001', 'avery.homeowner@example.com', 'Avery Homeowner', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
+  ('01SYN0WNERBBBB000000000002', 'blake.homeowner@example.com', 'Blake Homeowner', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
+  ('01SYNVEND0R000000000000001', 'casey.vendor@example.com', 'Casey Vendor', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z');
 
 INSERT OR IGNORE INTO communities (id, name, slug, status, invite_token_hash, current_admin_membership_id, created_by, created_at) VALUES
-  ('01SYNC0MMVNTY0000000000001', 'Example Oaks', 'example-oaks', 'active', 'synthetic-invite-token-hash', NULL, '01SYNP1ATF0RM0000000000001', '2027-01-01T00:00:00.000Z');
+  ('01SYNC0MMVNTY0000000000001', 'Example Oaks', 'example-oaks', 'active', 'eb8a9f854c6fcc428fe18630227c5f650aff39f1090f3f2bfe326527637bb727', NULL, '01SYNP1ATF0RM0000000000001', '2027-01-01T00:00:00.000Z');
 
 INSERT OR IGNORE INTO households (id, community_id, normalized_address, created_at) VALUES
   ('01SYNH0VSEH01D000000000001', '01SYNC0MMVNTY0000000000001', '100 example street', '2027-01-01T00:00:00.000Z'),

@@ -7,8 +7,9 @@
     "react-router.config.ts",
     "scripts/**/*",
     "tests/**/*",
-    "app/db/schema.ts",
-    "app/lib/health.ts"
+    "app/db/**/*.ts",
+    "app/lib/**/*.ts",
+    "tests/**/*.d.ts"
   ],
   "compilerOptions": {
     "composite": true,
@@ -20,6 +21,9 @@
     "moduleResolution": "bundler",
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "paths": {
+      "~/*": ["./app/*"]
+    }
   }
 }

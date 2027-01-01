@@ -8,14 +8,16 @@ export default async function handleRequest(
   responseStatusCode: number,
   responseHeaders: Headers,
   routerContext: EntryContext,
-  _loadContext: AppLoadContext,
+  loadContext: AppLoadContext,
 ) {
   let shellRendered = false;
   const userAgent = request.headers.get("user-agent");
+  const nonce = loadContext.cspNonce;
 
   const body = await renderToReadableStream(
-    <ServerRouter context={routerContext} url={request.url} />,
+    <ServerRouter nonce={nonce} context={routerContext} url={request.url} />,
     {
+      nonce,
       onError(error: unknown) {
         responseStatusCode = 500;
         if (shellRendered) {

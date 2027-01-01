@@ -5,7 +5,7 @@ Group buying for homeowner communities. This repository is the v1 app: TypeScrip
 Architecture: [`docs/architecture/who-is-in-architecture.md`](docs/architecture/who-is-in-architecture.md)  
 Scope: [`docs/scope/who-is-in-scope.md`](docs/scope/who-is-in-scope.md)
 
-Step 1 lands the scaffold, the full §1 schema, migrations, synthetic seed data, and `dev` / `demo` environment bindings. Auth, offers UI, the tier engine, contracts, cancellations, payments, and posts come in later steps.
+Step 1 lands the scaffold, the full §1 schema, migrations, synthetic seed data, and `dev` / `demo` environment bindings. Step 2 adds Better Auth magic-link sessions, community enrollment, resident-record matching, admin approval, and the financial-implications agreement. Offers, the tier engine, contracts, cancellations, payments, and posts come in later steps.
 
 ## Setup
 
@@ -19,7 +19,9 @@ npm run dev
 
 On a machine without `make` or other native build tools, install with `npm ci --ignore-scripts`. `better-sqlite3` is a test-only devDependency whose native build needs those tools. The Worker does not use it. Tests that use `better-sqlite3` need a normal `npm ci`.
 
-The local Worker uses the top-level Wrangler config (`ENVIRONMENT=local`) and a local D1 emulation. It does not talk to remote `dev` or `demo` resources.
+The local Worker uses the top-level Wrangler config (`ENVIRONMENT=local`) and a local D1 emulation. It does not talk to remote `dev` or `demo` resources. Local mail uses the in-memory `Mailer`, so magic links are recorded instead of sent. Copy `.dev.vars.example` to `.dev.vars` and set `BETTER_AUTH_SECRET` before signing in.
+
+Synthetic invite for the seeded Example Oaks community: `/join/example-oaks?token=example-oaks-invite`.
 
 ## Scripts
 
@@ -66,14 +68,31 @@ Do not commit account IDs, API tokens, `.dev.vars`, or `.env*` files.
 
 ### Secrets
 
-Step 1 does not require secrets. Later steps will store secrets only as Wrangler secrets, per environment. Names expected later (values never belong in the repo):
+Secrets are stored only as Wrangler secrets, per environment. Values never belong in the repo.
 
-- `BETTER_AUTH_SECRET`
-- `RESEND_API_KEY`
+Step 2:
+
+- `BETTER_AUTH_SECRET` (required)
+- `RESEND_API_KEY` (optional fallback when Cloudflare Email Sending fails)
+
+Later steps:
+
 - `STRIPE_SECRET_KEY` (unused while `PAYMENTS_STRIPE_ENABLED` is off)
 - `STRIPE_WEBHOOK_SECRET`
 
 Set a secret with `npx wrangler secret put <NAME> --env dev` or `--env demo`. Local placeholders live only in gitignored `.dev.vars`.
+
+### Auth and mail vars (plain vars, not secrets)
+
+| Var | Purpose |
+| --- | --- |
+| `BETTER_AUTH_URL` | Public base URL for magic links and cookies |
+| `MAILER_IMPLEMENTATION` | `memory` locally; `cloudflare` on `dev` / `demo` |
+| `EMAIL_ENFORCE_ALLOWLIST` | `true` on `dev` / `demo` so unverified recipients fail with a clear error |
+| `EMAIL_ALLOWED_RECIPIENTS` | Comma-separated verified destination addresses |
+| `MAIL_FROM` | Sender on an onboarded Email Sending domain |
+
+Mail fallback: try the `EMAIL` `send_email` binding first; if that fails and `RESEND_API_KEY` is set, send through Resend.
 
 ## Deploy-bot checklist (step 1)
 
@@ -121,6 +140,26 @@ npx wrangler deploy --dry-run --env demo
 ```
 
 Confirm `GET /api/health` on each `workers.dev` URL reports the environment name and `"d1": { "ok": true }`.
+
+### Deploy-bot checklist (step 2)
+
+Do not change the D1 `database_id` values from the step 1 ledger.
+
+For each of `--env dev` and `--env demo`:
+
+1. `npx wrangler secret put BETTER_AUTH_SECRET --env <env>`
+2. Optional: `npx wrangler secret put RESEND_API_KEY --env <env>`
+3. Set `BETTER_AUTH_URL` to that Worker's real `workers.dev` URL
+4. Set `MAIL_FROM` to an address on an onboarded Cloudflare Email Sending domain
+5. Put every verified destination address that should receive magic links in `EMAIL_ALLOWED_RECIPIENTS`
+6. Apply migration `0003_auth_enrollment` (`npm run db:migrate:dev` / `npm run db:migrate:demo`)
+
+Cloudflare Email Sending setup:
+
+- Onboard a sending domain under Email Service > Email Sending
+- Add and verify destination addresses under Email Routing > Destination Addresses
+- On Workers Free, only those verified destinations can receive mail
+- `dev` and `demo` refuse any recipient not listed in `EMAIL_ALLOWED_RECIPIENTS`
 
 ## Seed data
 
