@@ -13,7 +13,7 @@ import type { AppDb } from "~/db/types";
 import { writeAuditLog } from "./audit.server";
 import { assertAuthorized, type Actor } from "./authz";
 import { FINANCIAL_IMPLICATIONS_VERSION } from "./financial";
-import { getMembership } from "./guards.server";
+import { getMembership, requireCommunityAccess } from "./guards.server";
 import { createId, nowIso } from "./ids";
 import { normalizeAddress, normalizeEmail, normalizeName } from "./normalize";
 
@@ -161,8 +161,7 @@ export async function listPendingMemberships(
   actor: Actor,
   communityId: string,
 ) {
-  const membership = await getMembership(db, communityId, actor.userId);
-  assertAuthorized(actor, "membership.approve", { communityId, membership });
+  await requireCommunityAccess(db, actor, communityId, "membership.approve");
   return db
     .select({
       membership: memberships,
@@ -186,11 +185,12 @@ export async function decideMembership(
   actor: Actor,
   input: { communityId: string; membershipId: string; decision: "approved" | "rejected" },
 ) {
-  const actorMembership = await getMembership(db, input.communityId, actor.userId);
-  assertAuthorized(actor, "membership.approve", {
-    communityId: input.communityId,
-    membership: actorMembership,
-  });
+  await requireCommunityAccess(
+    db,
+    actor,
+    input.communityId,
+    "membership.approve",
+  );
 
   const row = await db
     .select()
@@ -332,11 +332,12 @@ export async function raiseAdminConcern(
   actor: Actor,
   input: { communityId: string; body: string },
 ) {
-  const membership = await getMembership(db, input.communityId, actor.userId);
-  assertAuthorized(actor, "concern.raise", {
-    communityId: input.communityId,
-    membership,
-  });
+  const membership = await requireCommunityAccess(
+    db,
+    actor,
+    input.communityId,
+    "concern.raise",
+  );
   if (!membership) {
     throw Object.assign(new Error("Join the community before raising a concern."), {
       status: 403,

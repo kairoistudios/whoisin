@@ -37,13 +37,16 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let details = "An unexpected error occurred.";
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "Not found" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error instanceof Error) {
-    details = error.message;
+    if (error.status === 404) {
+      message = "Not found";
+      details = "The requested page could not be found.";
+    } else if (error.status === 403) {
+      message = "Forbidden";
+      details = "You do not have access to this page.";
+    } else {
+      message = "Error";
+      details = "The request could not be completed.";
+    }
   }
 
   return (

@@ -33,6 +33,9 @@ export async function action({ request, context }: Route.ActionArgs) {
   assertSameOrigin(request);
   const services = getRequestServices(context);
   const actor = await requireActor(services.auth, services.db, request);
+  if (actor.platformRole !== "platform_team") {
+    throw new Response("Forbidden", { status: 403 });
+  }
   try {
     const form = parseForm(createSchema, await request.formData());
     const created = await createCommunity(services.db, actor, form);

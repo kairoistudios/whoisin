@@ -2,8 +2,7 @@ import { Link } from "react-router";
 import type { Route } from "./+types/platform";
 import { getRequestServices } from "~/lib/context.server";
 import { listVisibleCommunities } from "~/lib/communities.server";
-import { requireActor } from "~/lib/guards.server";
-import { assertAuthorized } from "~/lib/authz";
+import { requireActor, requireAuthorized } from "~/lib/guards.server";
 
 export function meta(_args: Route.MetaArgs) {
   return [{ title: "Platform team · Who Is In" }];
@@ -12,7 +11,7 @@ export function meta(_args: Route.MetaArgs) {
 export async function loader({ request, context }: Route.LoaderArgs) {
   const services = getRequestServices(context);
   const actor = await requireActor(services.auth, services.db, request);
-  assertAuthorized(actor, "community.manage");
+  requireAuthorized(actor, "community.manage");
   const communities = await listVisibleCommunities(services.db, actor);
   return {
     communities: communities.map((row) => ({

@@ -73,14 +73,20 @@ export function authorize(
   }
 }
 
+export function forbidden(): never {
+  throw new Response("Forbidden", { status: 403 });
+}
+
+export function notFound(): never {
+  throw new Response("Not found", { status: 404 });
+}
+
 export function assertAuthorized(
   actor: Actor | null,
   action: AuthzAction,
   resource: AuthzResource = {},
 ): void {
   if (!authorize(actor, action, resource)) {
-    const error = new Error("Forbidden");
-    (error as Error & { status: number }).status = 403;
-    throw error;
+    forbidden();
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { createAuth } from "../app/lib/auth.server";
-import { authorize } from "../app/lib/authz";
+import { assertAuthorized, authorize } from "../app/lib/authz";
 import { getCommunityForActor } from "../app/lib/communities.server";
 import { enrollHomeowner, decideMembership } from "../app/lib/enrollment.server";
 import { getMembership } from "../app/lib/guards.server";
@@ -319,6 +319,17 @@ describe("enrollment and authorization", () => {
         "resident.import",
       ),
     ).toBe(true);
+
+    try {
+      assertAuthorized(homeowner, "membership.approve", {
+        communityId: "01SYNC0MMVNTY0000000000001",
+        membership,
+      });
+      throw new Error("expected forbidden");
+    } catch (error) {
+      expect(error).toBeInstanceOf(Response);
+      expect((error as Response).status).toBe(403);
+    }
   });
 });
 
