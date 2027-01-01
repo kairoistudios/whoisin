@@ -36,6 +36,13 @@
       "when": 1798831496298,
       "tag": "0004_tier_position_partial_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798833284707,
+      "tag": "0005_contracts_d1_body",
+      "breakpoints": true
     }
   ]
 }

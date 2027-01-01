@@ -92,6 +92,7 @@ export const templateCreateSchema = z.object({
   vendorId: z.string().trim().optional(),
   version: z.coerce.number().int().min(1),
   bodyR2Key: z.string().trim().min(1).max(240),
+  body: z.string().trim().max(20000).optional(),
   sha256: z
     .string()
     .trim()

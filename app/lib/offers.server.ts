@@ -18,6 +18,8 @@ import {
   type OfferStatus,
 } from "./offer-status";
 import { withdrawOpenCommitmentsForOffer } from "./commitments.server";
+import { PLACEHOLDER_TEMPLATE_BODY } from "./contracts";
+import { sha256Hex } from "./hash";
 import { validateTierSchedule, type TierScheduleItem } from "./tiers";
 import {
   isVendorApprovedForCommunity,
@@ -116,17 +118,23 @@ export async function createContractTemplate(
     version: number;
     bodyR2Key: string;
     sha256: string;
+    body?: string | null;
   },
 ) {
   assertAuthorized(actor, "template.manage");
   const id = createId();
+  const body = input.body?.trim() || PLACEHOLDER_TEMPLATE_BODY;
+  const sha256 = input.body?.trim()
+    ? await sha256Hex(body)
+    : input.sha256.toLowerCase();
   await db.insert(contractTemplates).values({
     id,
     categoryId: input.categoryId || null,
     vendorId: input.vendorId || null,
     version: input.version,
     bodyR2Key: input.bodyR2Key,
-    sha256: input.sha256.toLowerCase(),
+    body,
+    sha256,
     legalReviewStatus: "not_reviewed",
   });
   await writeAuditLog(db, {
