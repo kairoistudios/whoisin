@@ -1,40 +1,40 @@
 # Who Is In security findings register
 
-Owner: security-bot. Audit date: 2027-01-01.
+Owner: security-bot. Original audit date: 2027-01-01. Re-verification date: 2027-01-01.
 
 ## Scope and target
 
 | Field | Value |
 | --- | --- |
 | Repo | `kairoistudios/whoisin` (public) |
-| Code audit SHA | `de6edf6a5588d2c69684e51524cba01cd350a83d` (step 5: contracts + click-to-sign, PR #27) |
-| `main` at report time | `fdf01f3a07de2e94096d47d9ac5057890bffebb7` |
-| Diff `de6edf6`..`main` | Docs only (`docs/deploy/`, `docs/qa/`, `docs/monitoring/`, `docs/orchestrator/`). Application code, Worker entry, Wrangler config, migrations, seed, and lockfile are unchanged. |
-| Live deploys | `https://whoisin-dev.johnny-f67.workers.dev` (Worker version `97aa0dbc-98a7-4b9d-9a56-60b5866a1c19`, tag `de6edf6`); `https://whoisin-demo.johnny-f67.workers.dev` (Worker version `1a41e7cf-b21b-43a9-93c4-453c6670ca02`, tag `de6edf6`) |
+| Original code audit SHA | `de6edf6a5588d2c69684e51524cba01cd350a83d` (step 5: contracts + click-to-sign, PR #27) |
+| Re-verification SHA | `4fff01974bdbbd282f2a5f551636558b8ceac0c2` (PR #35, migration 0006) |
+| `main` at re-verification | `4fff01974bdbbd282f2a5f551636558b8ceac0c2` |
+| Live deploys at re-verification | Dev: `https://whoisin-dev.johnny-f67.workers.dev`, Worker version `cf90becb-7c60-4060-8d23-d1f515e963c6`, tag `4fff019`. Demo: `https://whoisin-demo.johnny-f67.workers.dev`, Worker version `1a41e7cf-b21b-43a9-93c4-453c6670ca02`, tag `de6edf6`. |
 | Architecture | `docs/architecture/who-is-in-architecture.md` at `c61a602`, especially §15 Security boundaries |
-| Also read | `docs/scope/`, `docs/deploy/`, `docs/qa/` (including step 5 retest at `de6edf6`) |
-| Live method | Read-only and rejected-request probes. Magic-link burst used `security-probe@example.com` only (6 requests on dev). No contract signed, no file uploaded, no real mailbox used. |
-| Local method | `npm test` on this SHA: 71 unit tests passed. HTTP preview suites failed in this VM because `BETTER_AUTH_SECRET` was unset (preview returned 500). Throwaway local tests confirmed WI-01, WI-02, and WI-07; those tests were not committed. |
+| Also read | `docs/scope/`, `docs/deploy/`, `docs/qa/`, PR #35 diff from `de6edf6`, migration `drizzle/0006_signature_unique_signed_freeze.sql`, `tests/security-findings.test.ts` |
+| Live method | Dev only. Read-only and rejected-request probes. Magic-link burst used `security-probe@example.com` only: 6 sequential requests plus one concurrent pair (8 total). No contract signed, no file uploaded, no real mailbox used. Demo was not re-probed for mutation; Worker tag and D1 migration list were read. |
+| Local method | `npm test` on `4fff019`: 15 files, 99 tests passed. Throwaway local tests confirmed unique-index rejection, signed-to-ended status change, and the remaining community offer-list path. Those tests were not committed. |
 
 R2 is not enabled on the Cloudflare account (API 10042). No `FILES` binding exists on either Worker. Canonical contract text currently lives in D1.
 
 ## Verdict
 
-**Open: 0 Critical, 2 High, 5 Medium, 5 Low, 6 Info.**
+**`4fff019` build open: 0 Critical, 1 High, 1 Medium, 5 Low, 6 Info.**
 
-Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed data are synthetic, so open Medium findings do not independently block those environments. Pilot remains gated on High fixes, R2 private-file controls, mail configuration, and the open compliance items below.
+The `4fff019` build is not clear of open Critical/High. WI-02 remains open and blocks treating that build as security-cleared. WI-06 remains open and non-blocking while R2 is deferred. Demo stays on `de6edf6` with WI-01 and WI-02 open until it is promoted. Demo and dev seed data are synthetic, so open Medium findings do not independently block those environments. Pilot remains gated on the remaining High fix, R2 private-file controls, mail configuration, and the open compliance items below.
 
 ## Findings table
 
 | ID | Severity | Title | Status | Blocking for dev/demo |
 | --- | --- | --- | --- | --- |
-| WI-01 | High | Signature records are not unique per contract and signer role | Open | yes |
+| WI-01 | High | Signature records are not unique per contract and signer role | Closed (verified live) | no on `4fff019` dev; yes on demo (`de6edf6`) |
 | WI-02 | High | Vendor offer reads skip community approval | Open | yes |
-| WI-03 | Medium | Signed contract body and hash are mutable in D1 | Open | no |
-| WI-04 | Medium | Magic-link rate limiter is check-then-act | Open | no |
-| WI-05 | Medium | Session tokens are stored in D1 in recoverable form | Open | no |
+| WI-03 | Medium | Signed contract body and hash are mutable in D1 | Closed (verified live) | no |
+| WI-04 | Medium | Magic-link rate limiter is check-then-act | Closed (verified live) | no |
+| WI-05 | Medium | Session tokens are stored in D1 in recoverable form | Closed (verified live) | no |
 | WI-06 | Medium | Private R2 controls are absent; upload keys are client-supplied | Open | no |
-| WI-07 | Medium | Template SHA-256 can be stored without matching body | Open | no |
+| WI-07 | Medium | Template SHA-256 can be stored without matching body | Closed (code-verified) | no |
 | WI-08 | Low | App CSRF check allows a missing Origin header | Open | no |
 | WI-09 | Low | Magic-link errors distinguish allowlist policy from success | Open | no |
 | WI-10 | Low | Disallowed methods return a generic 405 body that says Unexpected Server Error | Open | no |
@@ -51,7 +51,7 @@ Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed da
 
 ### WI-01 — Signature records are not unique per contract and signer role
 
-**Severity:** High. **Status:** Open. **Blocking for dev/demo:** yes.
+**Severity:** High. **Status:** Closed (verified live) on `4fff019` dev. Demo remains on `de6edf6` without this fix. **Blocking for dev/demo:** no on current dev; yes on demo until promotion.
 
 **Root cause:** `app/db/schema.ts` `signatureRecords` (and `drizzle/0000_init_schema.sql`) indexes `contract_id` but has no unique constraint on `(contract_id, signer_role)`. `signContract` in `app/lib/contracts.server.ts` reads for an existing role signature, then inserts, then updates `contracts.status`. Those steps are not one transaction. D1 serializes statements, not the check-then-insert sequence across concurrent Worker invocations.
 
@@ -73,13 +73,15 @@ Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed da
 
 **Evidence:** Code-verified. Throwaway local test: after setting the seeded lawn vendor's community approval to `pending`, `getOfferForActor` returned the draft (`allowed:draft`) and denied the open seeded offer (`denied:404`); `listOffersForVendor` still returned both the open seeded offer and the draft, each with `communityId` `01SYNC0MMVNTY0000000000001`. Live vendor sessions were not created.
 
-**Fix:** Require `isVendorApprovedForCommunity` (or platform team) in `listOffersForVendor` and `getOfferForActor` for every offer status, including draft. Keep deny-by-default.
+**Fix:** Require `isVendorApprovedForCommunity` (or platform team) on every vendor-facing offer read, including `listOffersForCommunity`. A vendor user who also holds an approved community membership must not see that vendor's non-open offers unless the community approval is approved. Keep deny-by-default.
 
-**Regression check (qa-bot):** Signed in as a vendor whose community approval is pending or revoked, `GET /vendors/:vendorId` must omit that community's offers, and `GET /communities/:communityId/offers/:offerId` for draft and open offers must return 404. After approval, the vendor may read only that vendor's offers in the approved community.
+**Regression check (qa-bot):** Signed in as a vendor whose community approval is pending or revoked, `GET /vendors/:vendorId` must omit that community's offers, and `GET /communities/:communityId/offers/:offerId` for draft and open offers must return 404. Repeat the community offers list as the same vendor after granting that user an approved membership: draft titles for the unapproved vendor must stay hidden. After approval, the vendor may read only that vendor's offers in the approved community.
+
+**Re-verification (2027-01-01, `4fff019`):** `listOffersForVendor` and `getOfferForActor` now require approved `VendorCommunityApproval` through `authorize("offer.read")`, including drafts. Contract read, contract list, and `getOfferCommitmentView` already required that approval. `listOffersForCommunity` still returns a vendor's non-open offers when the same user also has an approved community membership, and it does not check community approval. Throwaway local test: after setting the lawn vendor approval to `pending` and adding an approved membership for that vendor user, `listOffersForCommunity` returned the open seeded offer and a draft; `listOffersForVendor` returned none; `getOfferForActor` on the draft returned 404. The community offers page renders title, status, and commitment modes. WI-02 stays Open. Demo still runs `de6edf6`.
 
 ### WI-03 — Signed contract body and hash are mutable in D1
 
-**Severity:** Medium. **Status:** Open. **Blocking for dev/demo:** no (demo data is synthetic).
+**Severity:** Medium. **Status:** Closed (verified live) on `4fff019` dev. Demo remains on `de6edf6` without this fix. **Blocking for dev/demo:** no.
 
 **Root cause:** Architecture requires append-only signature records and an immutable rendered contract. Triggers in `drizzle/0001_immutability_triggers.sql` protect `signature_records` and `audit_logs` only. `contracts.rendered_body`, `contracts.sha256`, and `contracts.status` have no immutability trigger. `persistRenderedBody` refuses updates when status is `signed` or `ended`, but `scripts/seed.sql` upserts the seeded signed contract, including body, hash, and status.
 
@@ -93,7 +95,7 @@ Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed da
 
 ### WI-04 — Magic-link rate limiter is check-then-act
 
-**Severity:** Medium. **Status:** Open. **Blocking for dev/demo:** no.
+**Severity:** Medium. **Status:** Closed (verified live) on `4fff019` dev. Demo remains on `de6edf6` without this fix. **Blocking for dev/demo:** no.
 
 **Root cause:** `consumeMagicLinkRateLimit` / `hitBucket` in `app/lib/rate-limit.server.ts` reads the bucket, then updates `count`. Concurrent requests can both observe `count < limit` and both proceed. Limits are 5 per email and 20 per IP in 15 minutes.
 
@@ -107,7 +109,7 @@ Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed da
 
 ### WI-05 — Session tokens are stored in D1 in recoverable form
 
-**Severity:** Medium. **Status:** Open. **Blocking for dev/demo:** no.
+**Severity:** Medium. **Status:** Closed (verified live) on `4fff019` dev. Demo remains on `de6edf6` without this fix. **Blocking for dev/demo:** no.
 
 **Root cause:** Better Auth default session creation writes `sessions.token` (`generateId(32)` in the installed `better-auth@1.7.32` adapter). The app does not enable session-token hashing. Magic-link tokens are hashed (`storeToken: "hashed"` in `app/lib/auth.server.ts`); session tokens are not.
 
@@ -133,9 +135,11 @@ Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed da
 
 **Regression check (qa-bot):** After R2 is enabled, unauthenticated and cross-community document URLs must 302/404 with no object bytes. Upload of a non-PDF or oversize file must 400. A client-supplied key for another community must be rejected.
 
+**Re-verification (2027-01-01, `4fff019`):** Server-issued keys and the validator landed. The live existing-contract check still stores a client hash and does not receive file bytes, so the validator is not on the live path. R2 remains disabled. WI-06 stays Open and non-blocking while R2 is deferred.
+
 ### WI-07 — Template SHA-256 can be stored without matching body
 
-**Severity:** Medium. **Status:** Open. **Blocking for dev/demo:** no.
+**Severity:** Medium. **Status:** Closed (code-verified) on `4fff019`. Demo remains on `de6edf6` without this fix. **Blocking for dev/demo:** no.
 
 **Root cause:** `createContractTemplate` in `app/lib/offers.server.ts` hashes the body only when `body` is non-empty. Otherwise it stores the caller-supplied `sha256`. The platform templates form requires a hash field and allows an empty body, in which case the placeholder body is stored.
 
@@ -301,6 +305,35 @@ Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed da
 
 **Regression check (qa-bot):** Repo search finds no production invite token. Demo join with a wrong token returns 404.
 
+## Re-verification (2027-01-01)
+
+| Field | Value |
+| --- | --- |
+| SHA | `4fff01974bdbbd282f2a5f551636558b8ceac0c2` |
+| Dev URL | `https://whoisin-dev.johnny-f67.workers.dev` |
+| Dev Worker version | `cf90becb-7c60-4060-8d23-d1f515e963c6` |
+| Dev Worker tag | `4fff01974bdbbd282f2a5f551636558b8ceac0c2` |
+| Demo | Still `de6edf6`, version `1a41e7cf-b21b-43a9-93c4-453c6670ca02`. Demo D1 migrations stop at `0005_contracts_d1_body.sql`. |
+| Date | 2027-01-01 |
+
+Dev is serving `4fff019`: Cloudflare deployment `c37d1b94-0882-472e-8d73-9c14dd0312bf` at 100%, annotation tag matches the SHA. Dev D1 has 7 migrations, including `0006_signature_unique_signed_freeze.sql`. Unique index `signature_records_contract_role_unique` and trigger `contracts_signed_content_immutable` are present. Signature rows: 6, with no duplicate `(contract_id, signer_role)`. Sessions: 7 rows, all token values length 64.
+
+`npm test` on this SHA: 99 passed. Live dev headers and signed-out redirects matched the original audit. Sequential magic-link requests 1–5 returned 403 (empty allowlist); request 6 returned 429. The concurrent pair after the cap both returned 429. External verify `callbackURL` returned `INVALID_CALLBACK_URL`.
+
+| ID | Result |
+| --- | --- |
+| WI-01 | Closed (verified live). Unique index is on dev D1. `signContract` writes signature, status, and audit in one batch and maps unique failure to 400. Repo test covers concurrent double sign. Live double-sign was not attempted. |
+| WI-02 | Open. Vendor list and offer detail now require community approval. `listOffersForCommunity` still lists a vendor's draft offers to a dual-role vendor without that approval. |
+| WI-03 | Closed (verified live). Trigger is on dev D1. Local check: signed-to-ended status update succeeds; body update aborts. Seed skips signed/ended rows. View, download, and sign recompute SHA-256. |
+| WI-04 | Closed (verified live). Rate limit uses one `INSERT ... ON CONFLICT DO UPDATE ... RETURNING`. Live sequential cap held. Repo test covers a concurrent pair at the email limit. |
+| WI-05 | Closed (verified live). Adapter hashes session tokens on create, find, update, delete, and consume. Lookup hashes the cookie token; no plaintext fallback on read. Live dev session tokens are length 64. Repo test: stored hash cannot authenticate. `listSessions` by user id returns hashed tokens, which are not bearer cookies. |
+| WI-06 | Open. Client upload keys are ignored and replaced with `{communityId}/existing-contracts/{checkId}.pdf`. Validator exists for PDF MIME, `%PDF` magic, and 10 MB, but the live check path still accepts a hash with no file bytes. Private bucket, authorized upload/download, and validator-on-upload remain undone while R2 is deferred. |
+| WI-07 | Closed (code-verified). Template body is required. Server stores `sha256(body)` and ignores the client hash. Live template create was not performed. |
+
+Migration 0006 does not block a status-only update on a signed row. Session wipe is the intended cutover; later sign-ins created the 7 hashed session rows observed on dev.
+
+No new WI id was added. The remaining community-list gap stays under WI-02.
+
 ## Controls verified
 
 - Deny-by-default `authorize()` for anonymous and disabled actors. Platform team is global except `contract.sign`, which requires an approved household membership.
@@ -338,4 +371,5 @@ Dev and demo are blocked while WI-01 and WI-02 remain open. Demo and dev seed da
 3. Compliance: O.C.G.A. 14-3-1605 consent remains unverified. Do not import real HOA member lists until that is recorded.
 4. R2 remains deferred. WI-06 must be closed before private files or real uploaded contracts exist.
 5. Magic-link mail is still unconfigured (`EMAIL_ALLOWED_RECIPIENTS` empty). Rate limiting works; delivery does not.
-6. Open High findings WI-01 and WI-02 block treating `de6edf6` as security-cleared for continued demo use under the stated gate.
+6. Open High findings WI-01 and WI-02 blocked treating `de6edf6` as security-cleared. After `4fff019` on dev, WI-01 is closed on dev and WI-02 remains open. Demo stays on `de6edf6` with WI-01 and WI-02 open until promotion.
+7. WI-02 still needs the community offers list to apply the same vendor community-approval check.
