@@ -43,6 +43,13 @@
       "when": 1798833284707,
       "tag": "0005_contracts_d1_body",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798837581548,
+      "tag": "0006_signature_unique_signed_freeze",
+      "breakpoints": true
     }
   ]
 }

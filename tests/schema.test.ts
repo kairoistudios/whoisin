@@ -37,6 +37,7 @@ describe("schema migrations", () => {
       "0003_auth_enrollment.sql",
       "0004_tier_position_partial_unique.sql",
       "0005_contracts_d1_body.sql",
+      "0006_signature_unique_signed_freeze.sql",
     ]);
 
     const index = migrated
@@ -438,6 +439,7 @@ describe("seed", () => {
       "0003_auth_enrollment.sql",
       "0004_tier_position_partial_unique.sql",
       "0005_contracts_d1_body.sql",
+      "0006_signature_unique_signed_freeze.sql",
     ]);
 
     expect(() => applySeed(db)).not.toThrow();
