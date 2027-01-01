@@ -50,7 +50,8 @@ export function shouldDisableCache(
     pathname === "/pending" ||
     pathname.startsWith("/enroll/") ||
     pathname.startsWith("/communities/") ||
-    pathname.startsWith("/platform")
+    pathname.startsWith("/platform") ||
+    pathname.startsWith("/vendors")
   ) {
     return true;
   }

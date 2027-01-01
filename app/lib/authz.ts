@@ -26,12 +26,29 @@ export type AuthzAction =
   | "concern.raise"
   | "concern.review"
   | "resident.import"
-  | "invite.rotate";
+  | "invite.rotate"
+  | "vendor.apply"
+  | "vendor.invite"
+  | "vendor.review"
+  | "vendor.read"
+  | "vendor.manage"
+  | "vendor.community_request"
+  | "vendor.community_approve"
+  | "category.create"
+  | "category.review"
+  | "category.read"
+  | "offer.read"
+  | "offer.create"
+  | "offer.manage"
+  | "offer.post"
+  | "tier.define"
+  | "template.manage";
 
 export type AuthzResource = {
   communityId?: string;
   membership?: MembershipView | null;
   ownerUserId?: string;
+  vendorUser?: boolean;
 };
 
 export function authorize(
@@ -67,7 +84,27 @@ export function authorize(
     case "community.manage":
     case "admin.change":
     case "resident.import":
+    case "vendor.review":
+    case "category.create":
+    case "category.review":
+    case "tier.define":
+    case "template.manage":
       return false;
+    case "vendor.apply":
+    case "vendor.invite":
+    case "category.read":
+      return true;
+    case "vendor.read":
+    case "vendor.manage":
+    case "vendor.community_request":
+      return Boolean(resource.vendorUser);
+    case "vendor.community_approve":
+    case "offer.create":
+    case "offer.manage":
+    case "offer.post":
+      return Boolean(approved && membership?.role === "admin");
+    case "offer.read":
+      return Boolean(approved);
     default:
       return false;
   }

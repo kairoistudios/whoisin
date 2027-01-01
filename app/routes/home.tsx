@@ -3,6 +3,7 @@ import type { Route } from "./+types/home";
 import { getRequestServices } from "~/lib/context.server";
 import { listVisibleCommunities } from "~/lib/communities.server";
 import { getActor, listActorMemberships } from "~/lib/guards.server";
+import { listVendorsForActor } from "~/lib/vendors.server";
 
 export function meta(_args: Route.MetaArgs) {
   return [{ title: "Who Is In" }];
@@ -17,11 +18,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       actor: null,
       communities: [],
       memberships: [],
+      vendors: [],
     };
   }
-  const [communities, memberships] = await Promise.all([
+  const [communities, memberships, vendors] = await Promise.all([
     listVisibleCommunities(services.db, actor),
     listActorMemberships(services.db, actor.userId),
+    listVendorsForActor(services.db, actor),
   ]);
   return {
     environment: services.env.ENVIRONMENT,
@@ -35,6 +38,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       communityId: row.communityId,
       status: row.status,
       role: row.role,
+    })),
+    vendors: vendors.map((row) => ({
+      id: row.id,
+      businessName: row.businessName,
     })),
   };
 }
@@ -77,6 +84,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
             <Link to="/lookup">Look up a community by address</Link>
             {" · "}
             <Link to="/pending">Pending memberships</Link>
+            {" · "}
+            <Link to="/vendors/apply">Apply as a vendor</Link>
             {loaderData.actor.platformRole === "platform_team" ? (
               <>
                 {" · "}
@@ -84,6 +93,18 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               </>
             ) : null}
           </p>
+          {loaderData.vendors.length > 0 ? (
+            <>
+              <h2>Your vendors</h2>
+              <ul>
+                {loaderData.vendors.map((vendor) => (
+                  <li key={vendor.id}>
+                    <Link to={`/vendors/${vendor.id}`}>{vendor.businessName}</Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
         </>
       ) : (
         <p>

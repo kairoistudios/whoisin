@@ -15,6 +15,13 @@ import { normalizeAddress } from "./normalize";
 import { writeAuditLog } from "./audit.server";
 import { randomToken } from "./hash";
 
+export async function listActiveCommunities(db: AppDb) {
+  const rows = await db.select().from(communities).where(isNull(communities.deletedAt));
+  return rows
+    .filter((row) => row.status === "active")
+    .map((row) => ({ id: row.id, name: row.name, slug: row.slug }));
+}
+
 export async function listVisibleCommunities(db: AppDb, actor: Actor) {
   assertAuthorized(actor, "community.list_own");
   if (actor.platformRole === "platform_team") {
