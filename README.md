@@ -1,1 +1,119 @@
-# whoisin
+# Who Is In
+
+Group buying for homeowner communities. This repository is the v1 app: TypeScript, React Router v7 (SSR) on Cloudflare Workers, Drizzle ORM, Zod, and one Cloudflare D1 database plus one private R2 bucket per environment.
+
+Architecture: [`docs/architecture/who-is-in-architecture.md`](docs/architecture/who-is-in-architecture.md)  
+Scope: [`docs/scope/who-is-in-scope.md`](docs/scope/who-is-in-scope.md)
+
+Step 1 lands the scaffold, the full §1 schema, migrations, synthetic seed data, and `dev` / `demo` environment bindings. Auth, offers UI, the tier engine, contracts, cancellations, payments, and posts come in later steps.
+
+## Setup
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars
+npm run db:migrate:local
+npm run db:seed:local
+npm run dev
+```
+
+The local Worker uses the top-level Wrangler config (`ENVIRONMENT=local`) and a local D1/R2 emulation. It does not talk to remote `dev` or `demo` resources.
+
+## Scripts
+
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Local SSR dev server |
+| `npm run build` | Production build for the top-level (local) config |
+| `npm run build:dev` | Build flattened for the `dev` environment (`CLOUDFLARE_ENV=dev`) |
+| `npm run build:demo` | Build flattened for the `demo` environment (`CLOUDFLARE_ENV=demo`) |
+| `npm run typecheck` | Generate Worker and route types, then typecheck |
+| `npm test` | Vitest: schema constraints, seed, health helper, health route |
+| `npm run db:generate` | Generate Drizzle SQL migrations from `app/db/schema.ts` |
+| `npm run db:migrate:local` | Apply migrations to local D1 (top-level / `whoisin-dev`) |
+| `npm run db:migrate:local:dev` | Apply migrations to local D1 for `--env dev` |
+| `npm run db:migrate:local:demo` | Apply migrations to local D1 for `--env demo` |
+| `npm run db:migrate:dev` | Apply migrations to remote `dev` D1 |
+| `npm run db:migrate:demo` | Apply migrations to remote `demo` D1 |
+| `npm run db:seed:local` | Load synthetic seed data into local D1 |
+| `npm run db:seed:dev` | Load synthetic seed data into remote `dev` D1 |
+| `npm run db:seed:demo` | Load synthetic seed data into remote `demo` D1 |
+| `npm run deploy:dev` | Build and deploy the `dev` Worker |
+| `npm run deploy:demo` | Build and deploy the `demo` Worker |
+
+Health check: `GET /api/health` returns the environment name and a D1 `SELECT 1` result.
+
+## Environment layout
+
+Demo and pilot/`prod` data never share a database or bucket. Step 1 configures `dev` and `demo`. `prod` is reserved for the later pilot and is not bound yet.
+
+| Env | Worker | D1 | Private R2 | Data |
+| --- | --- | --- | --- | --- |
+| local | top-level `whoisin` | local emulation of `whoisin-dev` | local emulation of `whoisin-dev-files` | synthetic seed |
+| `dev` | `whoisin-dev` | `whoisin-dev` | `whoisin-dev-files` | synthetic seed |
+| `demo` | `whoisin-demo` | `whoisin-demo` | `whoisin-demo-files` | synthetic seed |
+
+Bindings are declared separately on each Wrangler environment because D1, R2, and vars are not inherited.
+
+`wrangler.jsonc` uses placeholders instead of real D1 IDs:
+
+- `PLACEHOLDER_DEV_D1_DATABASE_ID`
+- `PLACEHOLDER_DEMO_D1_DATABASE_ID`
+
+Do not commit account IDs, API tokens, `.dev.vars`, or `.env*` files.
+
+### Secrets
+
+Step 1 does not require secrets. Later steps will store secrets only as Wrangler secrets, per environment. Names expected later (values never belong in the repo):
+
+- `BETTER_AUTH_SECRET`
+- `RESEND_API_KEY`
+- `STRIPE_SECRET_KEY` (unused while `PAYMENTS_STRIPE_ENABLED` is off)
+- `STRIPE_WEBHOOK_SECRET`
+
+Set a secret with `npx wrangler secret put <NAME> --env dev` or `--env demo`. Local placeholders live only in gitignored `.dev.vars`.
+
+## Deploy-bot checklist (step 1)
+
+Create separate resources. Do not reuse a database or bucket across environments.
+
+```bash
+npx wrangler d1 create whoisin-dev
+npx wrangler d1 create whoisin-demo
+npx wrangler r2 bucket create whoisin-dev-files
+npx wrangler r2 bucket create whoisin-demo-files
+```
+
+Then edit `wrangler.jsonc`:
+
+1. Put the `whoisin-dev` database id in **both** the top-level `d1_databases[0].database_id` and `env.dev.d1_databases[0].database_id` (replace `PLACEHOLDER_DEV_D1_DATABASE_ID`).
+2. Put the `whoisin-demo` database id in `env.demo.d1_databases[0].database_id` (replace `PLACEHOLDER_DEMO_D1_DATABASE_ID`).
+3. Leave R2 bucket names as `whoisin-dev-files` and `whoisin-demo-files` unless the create commands had to use different names. Keep the buckets private: no public access and no `r2.dev` URL.
+
+Apply schema and synthetic seed, then deploy. The Cloudflare Vite plugin flattens Wrangler environments at **build** time, so build with `CLOUDFLARE_ENV` before deploy:
+
+```bash
+npm run db:migrate:dev
+npm run db:seed:dev
+npm run deploy:dev
+
+npm run db:migrate:demo
+npm run db:seed:demo
+npm run deploy:demo
+```
+
+Dry-run packaging (after the matching env build):
+
+```bash
+npm run build:dev
+npx wrangler deploy --dry-run --env dev
+
+npm run build:demo
+npx wrangler deploy --dry-run --env demo
+```
+
+Confirm `GET /api/health` on each `workers.dev` URL reports the environment name and `"d1": { "ok": true }`.
+
+## Seed data
+
+`scripts/seed.sql` uses synthetic rows only: names such as Avery Homeowner, emails at `example.com` / `example.test`, and addresses such as `100 example street`. The seed script refuses to run if the target environment name contains `prod`.

@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build
+/build/
+.react-router/
+dist/
+
+# Wrangler / local D1 / R2 state
+.wrangler/
+
+# Secrets and local env — never commit
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+!.env.example
+
+# Logs and caches
+*.log
+npm-debug.log*
+.DS_Store
+coverage/
+*.tsbuildinfo
+
+# Typegen output is regenerated; keep worker-configuration.d.ts if generated in CI
