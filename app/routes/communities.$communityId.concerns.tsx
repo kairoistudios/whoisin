@@ -30,6 +30,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   assertSameOrigin(request);
   const services = getRequestServices(context);
   const actor = await requireActor(services.auth, services.db, request);
+  await requireCommunityAccess(
+    services.db,
+    actor,
+    params.communityId,
+    "concern.raise",
+  );
   try {
     const form = parseForm(concernSchema, await request.formData());
     await raiseAdminConcern(services.db, actor, {
@@ -38,6 +44,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     });
     return { ok: true as const, message: "Your concern was sent to the platform team." };
   } catch (error) {
+    if (error instanceof Response) {
+      throw error;
+    }
     return { ok: false as const, message: errorMessage(error) };
   }
 }

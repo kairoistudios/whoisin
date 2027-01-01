@@ -4,8 +4,10 @@ import type { AppDb } from "~/db/types";
 import type { Auth } from "./auth.server";
 import {
   assertAuthorized,
+  notFound,
   type Actor,
   type AuthzAction,
+  type AuthzResource,
   type MembershipView,
 } from "./authz";
 
@@ -93,10 +95,18 @@ export async function requireCommunityAccess(
 ): Promise<MembershipView | null> {
   const membership = await getMembership(db, communityId, actor.userId);
   if (actor.platformRole !== "platform_team" && !membership) {
-    throw new Response("Not found", { status: 404 });
+    notFound();
   }
   assertAuthorized(actor, action, { communityId, membership });
   return membership;
+}
+
+export function requireAuthorized(
+  actor: Actor,
+  action: AuthzAction,
+  resource: AuthzResource = {},
+): void {
+  assertAuthorized(actor, action, resource);
 }
 
 export async function listActorMemberships(db: AppDb, userId: string) {

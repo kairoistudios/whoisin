@@ -54,6 +54,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   assertSameOrigin(request);
   const services = getRequestServices(context);
   const actor = await requireActor(services.auth, services.db, request);
+  if (actor.platformRole !== "platform_team") {
+    throw new Response("Forbidden", { status: 403 });
+  }
   const formData = await request.formData();
   const intent = String(formData.get("intent") ?? "");
   try {
@@ -91,6 +94,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     }
     throw new Error("Unknown action.");
   } catch (error) {
+    if (error instanceof Response) {
+      throw error;
+    }
     return { ok: false as const, message: errorMessage(error) };
   }
 }

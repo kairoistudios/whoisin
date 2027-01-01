@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Route } from "./+types/communities.$communityId.admin.approvals";
 import { getRequestServices } from "~/lib/context.server";
 import { decideMembership, listPendingMemberships } from "~/lib/enrollment.server";
-import { requireActor } from "~/lib/guards.server";
+import { requireActor, requireCommunityAccess } from "~/lib/guards.server";
 import { assertSameOrigin, errorMessage, parseForm } from "~/lib/http.server";
 
 const decisionSchema = z.object({
@@ -18,6 +18,12 @@ export function meta(_args: Route.MetaArgs) {
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const services = getRequestServices(context);
   const actor = await requireActor(services.auth, services.db, request);
+  await requireCommunityAccess(
+    services.db,
+    actor,
+    params.communityId,
+    "membership.approve",
+  );
   const pending = await listPendingMemberships(
     services.db,
     actor,
@@ -38,6 +44,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
   assertSameOrigin(request);
   const services = getRequestServices(context);
   const actor = await requireActor(services.auth, services.db, request);
+  await requireCommunityAccess(
+    services.db,
+    actor,
+    params.communityId,
+    "membership.approve",
+  );
   try {
     const form = parseForm(decisionSchema, await request.formData());
     await decideMembership(services.db, actor, {
@@ -47,6 +59,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     });
     return { ok: true as const, message: `Membership ${form.decision}.` };
   } catch (error) {
+    if (error instanceof Response) {
+      throw error;
+    }
     return { ok: false as const, message: errorMessage(error) };
   }
 }
