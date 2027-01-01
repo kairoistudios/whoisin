@@ -1,6 +1,5 @@
-import { eq } from "drizzle-orm";
-import { magicLinkRateLimits } from "~/db/schema";
 import type { AppDb } from "~/db/types";
+import { queryFirst } from "./atomic.server";
 import { nowIso } from "./ids";
 
 /** Smallest defaults: 5 requests per email and 20 per IP in a 15-minute window. */
@@ -31,39 +30,25 @@ async function hitBucket(
   limit: number,
   now: Date,
 ): Promise<void> {
-  const existing = await db
-    .select()
-    .from(magicLinkRateLimits)
-    .where(eq(magicLinkRateLimits.id, key))
-    .get();
-
-  const windowStart = existing ? Date.parse(existing.windowStartedAt) : Number.NaN;
-  const expired =
-    !existing ||
-    Number.isNaN(windowStart) ||
-    now.getTime() - windowStart >= MAGIC_LINK_RATE_WINDOW_MS;
-
-  if (expired) {
-    await db
-      .insert(magicLinkRateLimits)
-      .values({
-        id: key,
-        windowStartedAt: nowIso(now),
-        count: 1,
-      })
-      .onConflictDoUpdate({
-        target: magicLinkRateLimits.id,
-        set: { windowStartedAt: nowIso(now), count: 1 },
-      });
-    return;
-  }
-
-  if (existing.count >= limit) {
+  const startedAt = nowIso(now);
+  const cutoff = nowIso(new Date(now.getTime() - MAGIC_LINK_RATE_WINDOW_MS));
+  const row = await queryFirst<{ count: number }>(
+    db,
+    `INSERT INTO magic_link_rate_limits (id, window_started_at, count)
+     VALUES (?, ?, 1)
+     ON CONFLICT(id) DO UPDATE SET
+       window_started_at = CASE
+         WHEN magic_link_rate_limits.window_started_at <= ? THEN excluded.window_started_at
+         ELSE magic_link_rate_limits.window_started_at
+       END,
+       count = CASE
+         WHEN magic_link_rate_limits.window_started_at <= ? THEN 1
+         ELSE magic_link_rate_limits.count + 1
+       END
+     RETURNING count`,
+    [key, startedAt, cutoff, cutoff],
+  );
+  if (!row || row.count > limit) {
     throw new RateLimitError();
   }
-
-  await db
-    .update(magicLinkRateLimits)
-    .set({ count: existing.count + 1 })
-    .where(eq(magicLinkRateLimits.id, key));
 }
