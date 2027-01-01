@@ -39,8 +39,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       vendorId: form.vendorId || null,
       version: form.version,
       bodyR2Key: form.bodyR2Key,
-      sha256: form.sha256,
-      body: form.body || null,
+      body: form.body,
     });
     return { ok: true as const, message: "Contract template record saved." };
   } catch (error) {
@@ -97,22 +96,14 @@ export default function PlatformTemplates({ loaderData }: Route.ComponentProps) 
             rows={4}
           />
         </label>
-        <label>
-          SHA-256
-          <input
-            type="text"
-            name="sha256"
-            defaultValue="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-            required
-          />
-        </label>
+        <p>SHA-256 is computed on the server from the stored body.</p>
         <button type="submit">Save template record</button>
       </Form>
       <ul>
         {loaderData.templates.map((template) => (
           <li key={template.id}>
             v{template.version} · {template.bodyR2Key} · {template.legalReviewStatus}
-            {template.body ? " · D1 body stored" : ""}
+            {template.body ? " · D1 body stored" : ""} · {template.sha256}
           </li>
         ))}
       </ul>
