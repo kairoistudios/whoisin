@@ -27,31 +27,201 @@ describe("schema migrations", () => {
     }
   });
 
-  it("rejects a second commitment for the same household and offer", () => {
+  it("applies migrations 0000, 0001, and 0002 in order", () => {
+    const migrated = openMemoryDb();
+    const files = applyMigrations(migrated);
+    expect(files).toEqual([
+      "0000_init_schema.sql",
+      "0001_immutability_triggers.sql",
+      "0002_glorious_mephistopheles.sql",
+    ]);
+
+    const index = migrated
+      .prepare(
+        "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?",
+      )
+      .get("commitments_offer_household_unique") as { sql: string };
+    expect(index.sql).toMatch(/WHERE/i);
+    expect(index.sql).toMatch(/'open'/);
+    expect(index.sql).toMatch(/'locked'/);
+    migrated.close();
+  });
+
+  it("rejects a duplicate open or locked commitment for the same household and offer", () => {
     applySeed(db);
 
+    insertContractCheck(db, {
+      id: "01SYNCHECKAAAA000000000099",
+      householdId: "01SYNH0VSEH01D000000000001",
+    });
     expect(() =>
-      db
-        .prepare(
-          `INSERT INTO commitments (
-            id, community_id, offer_id, household_id, created_by_membership_id,
-            kind, status, existing_contract_check_id, locked_at, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .run(
-          "01SYNDVP1CATEC0MM1T0000001",
-          "01SYNC0MMVNTY0000000000001",
-          "01SYN0FFERLAWN000000000001",
-          "01SYNH0VSEH01D000000000001",
-          "01SYNMEMB0WNERA00000000001",
-          "hard",
-          "locked",
-          "01SYNCHECKAAAA000000000001",
-          "2027-01-02T00:00:00.000Z",
-          "2027-01-02T00:00:00.000Z",
-          "2027-01-02T00:00:00.000Z",
-        ),
+      insertHardCommitment(db, {
+        id: "01SYNDVP1CATEC0MM1T0000001",
+        householdId: "01SYNH0VSEH01D000000000001",
+        membershipId: "01SYNMEMB0WNERA00000000001",
+        checkId: "01SYNCHECKAAAA000000000099",
+      }),
     ).toThrow(/UNIQUE/i);
+
+    insertContractCheck(db, {
+      id: "01SYNCHECKBBBB000000000099",
+      householdId: "01SYNH0VSEH01D000000000002",
+    });
+    expect(() =>
+      insertOpenCommitment(db, {
+        id: "01SYNDVP1CATES0FT000000001",
+        householdId: "01SYNH0VSEH01D000000000002",
+        membershipId: "01SYNMEMB0WNERB00000000002",
+        checkId: "01SYNCHECKBBBB000000000099",
+      }),
+    ).toThrow(/UNIQUE/i);
+  });
+
+  it("allows a new open commitment after the previous one is canceled", () => {
+    applySeed(db);
+
+    db.prepare("UPDATE commitments SET status = ?, updated_at = ? WHERE id = ?").run(
+      "canceled",
+      "2027-01-02T00:00:00.000Z",
+      "01SYNC0MM1THARD00000000001",
+    );
+    insertContractCheck(db, {
+      id: "01SYNCHECKAAAA000000000099",
+      householdId: "01SYNH0VSEH01D000000000001",
+    });
+    insertOpenCommitment(db, {
+      id: "01SYNREC0MM1T0000000000001",
+      householdId: "01SYNH0VSEH01D000000000001",
+      membershipId: "01SYNMEMB0WNERA00000000001",
+      checkId: "01SYNCHECKAAAA000000000099",
+    });
+
+    const rows = db
+      .prepare(
+        `SELECT id, status, existing_contract_check_id FROM commitments
+         WHERE offer_id = ? AND household_id = ?
+         ORDER BY created_at, id`,
+      )
+      .all("01SYN0FFERLAWN000000000001", "01SYNH0VSEH01D000000000001") as Array<{
+      id: string;
+      status: string;
+      existing_contract_check_id: string;
+    }>;
+    expect(rows).toEqual([
+      {
+        id: "01SYNC0MM1THARD00000000001",
+        status: "canceled",
+        existing_contract_check_id: "01SYNCHECKAAAA000000000001",
+      },
+      {
+        id: "01SYNREC0MM1T0000000000001",
+        status: "open",
+        existing_contract_check_id: "01SYNCHECKAAAA000000000099",
+      },
+    ]);
+  });
+
+  it("allows a new open commitment after the previous one is withdrawn", () => {
+    applySeed(db);
+
+    db.prepare("UPDATE commitments SET status = ?, updated_at = ? WHERE id = ?").run(
+      "withdrawn",
+      "2027-01-02T00:00:00.000Z",
+      "01SYNC0MM1TS0FT00000000002",
+    );
+    insertContractCheck(db, {
+      id: "01SYNCHECKBBBB000000000099",
+      householdId: "01SYNH0VSEH01D000000000002",
+    });
+    insertOpenCommitment(db, {
+      id: "01SYNREC0MM1TS0FT000000002",
+      householdId: "01SYNH0VSEH01D000000000002",
+      membershipId: "01SYNMEMB0WNERB00000000002",
+      checkId: "01SYNCHECKBBBB000000000099",
+    });
+
+    const rows = db
+      .prepare(
+        `SELECT id, status, existing_contract_check_id FROM commitments
+         WHERE offer_id = ? AND household_id = ?
+         ORDER BY created_at, id`,
+      )
+      .all("01SYN0FFERLAWN000000000001", "01SYNH0VSEH01D000000000002") as Array<{
+      id: string;
+      status: string;
+      existing_contract_check_id: string;
+    }>;
+    expect(rows).toEqual([
+      {
+        id: "01SYNC0MM1TS0FT00000000002",
+        status: "withdrawn",
+        existing_contract_check_id: "01SYNCHECKBBBB000000000002",
+      },
+      {
+        id: "01SYNREC0MM1TS0FT000000002",
+        status: "open",
+        existing_contract_check_id: "01SYNCHECKBBBB000000000099",
+      },
+    ]);
+  });
+
+  it("allows two terminal commitments plus one active for the same household and offer", () => {
+    applySeed(db);
+
+    db.prepare("UPDATE commitments SET status = ?, updated_at = ? WHERE id = ?").run(
+      "canceled",
+      "2027-01-02T00:00:00.000Z",
+      "01SYNC0MM1THARD00000000001",
+    );
+
+    insertContractCheck(db, {
+      id: "01SYNCHECKAAAA000000000098",
+      householdId: "01SYNH0VSEH01D000000000001",
+    });
+    db.prepare(
+      `INSERT INTO commitments (
+        id, community_id, offer_id, household_id, created_by_membership_id,
+        kind, target_tier_id, status, existing_contract_check_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      "01SYNWITHDRWNC0MM1T0000001",
+      "01SYNC0MMVNTY0000000000001",
+      "01SYN0FFERLAWN000000000001",
+      "01SYNH0VSEH01D000000000001",
+      "01SYNMEMB0WNERA00000000001",
+      "soft",
+      "01SYNT1ERNEXT0000000000002",
+      "withdrawn",
+      "01SYNCHECKAAAA000000000098",
+      "2027-01-02T00:00:00.000Z",
+      "2027-01-02T00:00:00.000Z",
+    );
+
+    insertContractCheck(db, {
+      id: "01SYNCHECKAAAA000000000099",
+      householdId: "01SYNH0VSEH01D000000000001",
+    });
+    insertOpenCommitment(db, {
+      id: "01SYNREC0MM1T0000000000001",
+      householdId: "01SYNH0VSEH01D000000000001",
+      membershipId: "01SYNMEMB0WNERA00000000001",
+      checkId: "01SYNCHECKAAAA000000000099",
+    });
+
+    const rows = db
+      .prepare(
+        `SELECT status FROM commitments
+         WHERE offer_id = ? AND household_id = ?
+         ORDER BY status`,
+      )
+      .all("01SYN0FFERLAWN000000000001", "01SYNH0VSEH01D000000000001") as Array<{
+      status: string;
+    }>;
+    expect(rows.map((row) => row.status)).toEqual([
+      "canceled",
+      "open",
+      "withdrawn",
+    ]);
   });
 
   it("rejects a duplicate membership in the same community", () => {
@@ -141,3 +311,82 @@ describe("seed", () => {
     db.close();
   });
 });
+
+function insertContractCheck(
+  db: Database.Database,
+  row: { id: string; householdId: string },
+): void {
+  db.prepare(
+    `INSERT INTO existing_contract_checks (
+      id, community_id, offer_id, household_id, method, answers,
+      has_existing_contract, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    row.id,
+    "01SYNC0MMVNTY0000000000001",
+    "01SYN0FFERLAWN000000000001",
+    row.householdId,
+    "questionnaire",
+    '{"has_existing_contract":false}',
+    0,
+    "2027-01-02T00:00:00.000Z",
+  );
+}
+
+function insertHardCommitment(
+  db: Database.Database,
+  row: {
+    id: string;
+    householdId: string;
+    membershipId: string;
+    checkId: string;
+  },
+): void {
+  db.prepare(
+    `INSERT INTO commitments (
+      id, community_id, offer_id, household_id, created_by_membership_id,
+      kind, status, existing_contract_check_id, locked_at, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    row.id,
+    "01SYNC0MMVNTY0000000000001",
+    "01SYN0FFERLAWN000000000001",
+    row.householdId,
+    row.membershipId,
+    "hard",
+    "locked",
+    row.checkId,
+    "2027-01-02T00:00:00.000Z",
+    "2027-01-02T00:00:00.000Z",
+    "2027-01-02T00:00:00.000Z",
+  );
+}
+
+function insertOpenCommitment(
+  db: Database.Database,
+  row: {
+    id: string;
+    householdId: string;
+    membershipId: string;
+    checkId: string;
+  },
+): void {
+  db.prepare(
+    `INSERT INTO commitments (
+      id, community_id, offer_id, household_id, created_by_membership_id,
+      kind, target_tier_id, status, existing_contract_check_id, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    row.id,
+    "01SYNC0MMVNTY0000000000001",
+    "01SYN0FFERLAWN000000000001",
+    row.householdId,
+    row.membershipId,
+    "soft",
+    "01SYNT1ERNEXT0000000000002",
+    "open",
+    row.checkId,
+    "2027-01-02T00:00:00.000Z",
+    "2027-01-02T00:00:00.000Z",
+  );
+}

@@ -1,0 +1,2 @@
+DROP INDEX `commitments_offer_household_unique`;--> statement-breakpoint
+CREATE UNIQUE INDEX `commitments_offer_household_unique` ON `commitments` (`offer_id`,`household_id`) WHERE "commitments"."status" in ('open', 'locked');

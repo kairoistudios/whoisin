@@ -15,6 +15,13 @@
       "when": 1798822500000,
       "tag": "0001_immutability_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798824382872,
+      "tag": "0002_glorious_mephistopheles",
+      "breakpoints": true
     }
   ]
 }
