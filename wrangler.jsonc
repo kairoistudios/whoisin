@@ -21,7 +21,7 @@
       "binding": "DB",
       "database_name": "whoisin-dev",
       // Replace after: npx wrangler d1 create whoisin-dev
-      "database_id": "PLACEHOLDER_DEV_D1_DATABASE_ID",
+      "database_id": "6bb94ac0-3d5a-470f-8032-b533302c8425",
       "migrations_dir": "drizzle",
       "migrations_pattern": "drizzle/*.sql"
     }
@@ -37,7 +37,7 @@
         {
           "binding": "DB",
           "database_name": "whoisin-dev",
-          "database_id": "PLACEHOLDER_DEV_D1_DATABASE_ID",
+          "database_id": "6bb94ac0-3d5a-470f-8032-b533302c8425",
           "migrations_dir": "drizzle",
           "migrations_pattern": "drizzle/*.sql"
         }
@@ -53,7 +53,7 @@
           "binding": "DB",
           "database_name": "whoisin-demo",
           // Replace after: npx wrangler d1 create whoisin-demo
-          "database_id": "PLACEHOLDER_DEMO_D1_DATABASE_ID",
+          "database_id": "db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1",
           "migrations_dir": "drizzle",
           "migrations_pattern": "drizzle/*.sql"
         }
