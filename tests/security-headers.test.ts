@@ -179,4 +179,25 @@ describe("Worker security headers", () => {
     expectCommonHeaders(response);
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
+
+  it("sets nosniff on a hashed static JS asset and serves the favicon", async () => {
+    const page = await fetch(`${BASE}/sign-in`);
+    const html = await page.text();
+    expect(page.status).toBe(200);
+    expect(html).toContain('href="/favicon.ico"');
+
+    const assetPath = html.match(/\/assets\/[^"' ]+\.js/)?.[0];
+    expect(assetPath).toBeTruthy();
+    const asset = await fetch(`${BASE}${assetPath}`);
+    expect(asset.status).toBe(200);
+    expect(asset.headers.get("content-type") ?? "").toMatch(/javascript/i);
+    expect(asset.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(asset.headers.get("cache-control")).toBe(
+      "public, max-age=31536000, immutable",
+    );
+
+    const favicon = await fetch(`${BASE}/favicon.ico`);
+    expect(favicon.status).toBe(200);
+    expect(favicon.headers.get("x-content-type-options")).toBe("nosniff");
+  });
 });

@@ -1,2 +1,8 @@
+# Applied only to Workers Static Assets responses. SSR and API responses
+# get security headers from the Worker wrapper instead.
+# https://developers.cloudflare.com/workers/static-assets/headers/
+/*
+  X-Content-Type-Options: nosniff
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
