@@ -1,10 +1,10 @@
 # Who Is In release ledger
 
-Owner: deploy-bot. Updated 2027-01-01 12:34 PM ET.
+Owner: deploy-bot. Updated 2027-01-01 12:37 PM ET.
 
 ## Status
 
-Who Is In v1 step 1 is deployed to `dev` and `demo` from `kairoistudios/whoisin` `main` at `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336`. Both environments are `staged`. Health checks passed on both live URLs at 12:33 PM ET on 2027-01-01.
+Who Is In v1 step 1 is deployed to `dev` and `demo` from `kairoistudios/whoisin` `main` at `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336`. Both environments are `qa-passed`. qa-bot passed dev 22/22 and demo 11/11 (read-only) at 12:37 PM ET on 2027-01-01. Health checks passed on both live URLs at 12:33 PM ET on 2027-01-01.
 
 R2 is deferred by Johnny's decision on 2027-01-01. No R2 bucket exists, no Worker has an R2 binding, and R2 and paid plans were not enabled. PR #2 removed the R2 bindings, so each Worker binds only `DB` (D1) and `ENVIRONMENT`.
 
@@ -14,8 +14,8 @@ Prod/pilot is not deployed. No domain swap happens without Johnny's explicit app
 
 | Env | State | Commit | Worker | Version ID | Deployment ID | Live URL | D1 | R2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| dev | staged | `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336` | `whoisin-dev` | `31db4679-149e-484c-895f-9af416193c72` (version 1) | `21430370-0e34-4b24-a45e-eb79e07e219d` | https://whoisin-dev.johnny-f67.workers.dev | `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425` | deferred (Johnny, 2027-01-01) |
-| demo | staged | `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336` | `whoisin-demo` | `f4daf830-3cc8-465c-94c4-258fa755db8f` (version 1) | `f3650d50-8d75-45e6-a1ce-c7304e93e19b` | https://whoisin-demo.johnny-f67.workers.dev | `whoisin-demo`, `db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1` | deferred (Johnny, 2027-01-01) |
+| dev | qa-passed | `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336` | `whoisin-dev` | `31db4679-149e-484c-895f-9af416193c72` (version 1) | `21430370-0e34-4b24-a45e-eb79e07e219d` | https://whoisin-dev.johnny-f67.workers.dev | `whoisin-dev`, `6bb94ac0-3d5a-470f-8032-b533302c8425` | deferred (Johnny, 2027-01-01) |
+| demo | qa-passed | `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336` | `whoisin-demo` | `f4daf830-3cc8-465c-94c4-258fa755db8f` (version 1) | `f3650d50-8d75-45e6-a1ce-c7304e93e19b` | https://whoisin-demo.johnny-f67.workers.dev | `whoisin-demo`, `db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1` | deferred (Johnny, 2027-01-01) |
 | prod / pilot | not deployed | none | none | none | none | none | none | deferred (Johnny, 2027-01-01) |
 
 States used by this ledger: `staged`, `qa-passed`, `approved`, `shipped`, `rolled-back`.
@@ -88,9 +88,20 @@ Checked 2027-01-01 12:33:06 PM ET.
 | demo | `GET /` | 200 | HTML, title `Who Is In` |
 | demo | `GET /this-route-does-not-exist-deploy-check` | 404 | HTML, `Not found` |
 
+## QA
+
+qa-bot results for `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336`, reported 2027-01-01 12:37 PM ET. Details are in `docs/qa/`.
+
+| Env | Result | Notes |
+| --- | --- | --- |
+| dev | PASS, 22/22 | Health 200. Migrations 0000-0002. 77 schema objects match (27 tables, 46 indexes, 4 triggers). Seed counts match. FK check clean. Duplicate active `open`/`locked` commitments are rejected, and re-commit works after `canceled` and `withdrawn`. UPDATE and DELETE are rejected on `signature_records` and `audit_logs`. Synthetic test rows were deleted. |
+| demo | PASS, 11/11 (read-only) | Same health, migrations, schema, seed counts and FK results as dev. Write behavior was not run on demo. |
+
+Observation, not a failure: neither environment sends security headers. Step 1 does not require them. R2 was not tested because it is deferred.
+
 ## Release gate
 
-- A version is `staged` after it is deployed and its health checks pass. Both environments are `staged` at `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336`. QA has not run yet.
+- A version is `staged` after it is deployed and its health checks pass. Both environments are `qa-passed` at `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336`. Neither is `approved` for prod, and prod/pilot is not deployed.
 - No version is promoted to prod without its staging and QA gate recorded here.
 - No prod domain swap happens without Johnny's explicit approval.
 - No paid Cloudflare service is enabled without Johnny's explicit approval.
@@ -130,3 +141,4 @@ Use `whoisin-demo` for the demo Worker. After a rollback, re-run `GET /api/healt
 - 2027-01-01 12:02 PM ET: deploy of `bbd2ba25f811566c332b789ec8ba08989f68b8fa` stopped because R2 was not enabled (HTTP 403, code 10042, "Please enable R2 through the Cloudflare Dashboard.").
 - 2027-01-01 12:25 PM ET: Johnny decided to deploy step 1 without R2. Created D1 `whoisin-dev` (`6bb94ac0-3d5a-470f-8032-b533302c8425`) and `whoisin-demo` (`db8ef431-1fe1-41f4-bdc2-4bc0945d8ec1`).
 - 2027-01-01 12:33 PM ET: deployed `ff217e21f84dcc7a058cbbe4e172dbd9d6a6e336` to `dev` and `demo`. Both `staged`.
+- 2027-01-01 12:37 PM ET: qa-bot passed dev (22/22) and demo (11/11, read-only). Both `qa-passed`.
