@@ -1,6 +1,6 @@
 # Who Is In release ledger
 
-Owner: deploy-bot. Updated 2027-01-01 12:59 PM ET. Draft, not committed.
+Owner: deploy-bot. Updated 2027-01-01 12:59 PM ET.
 
 ## Status
 
