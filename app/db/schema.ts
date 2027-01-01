@@ -530,10 +530,9 @@ export const commitments = sqliteTable(
     deletedAt: optionalTs("deleted_at"),
   },
   (table) => [
-    uniqueIndex("commitments_offer_household_unique").on(
-      table.offerId,
-      table.householdId,
-    ),
+    uniqueIndex("commitments_offer_household_unique")
+      .on(table.offerId, table.householdId)
+      .where(sql`${table.status} in ('open', 'locked')`),
     uniqueIndex("commitments_existing_contract_check_unique").on(
       table.existingContractCheckId,
     ),
