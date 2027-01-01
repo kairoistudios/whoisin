@@ -1,7 +1,6 @@
 # Placeholder names only. Copy to .dev.vars for local development.
-# Step 1 does not require secrets. Later steps will add Wrangler secrets
-# (never commit values):
-# BETTER_AUTH_SECRET=
-# RESEND_API_KEY=
-# STRIPE_SECRET_KEY=
-# STRIPE_WEBHOOK_SECRET=
+# Never commit values.
+BETTER_AUTH_SECRET=replace-with-a-32-plus-character-local-secret
+# Optional locally. Required on deployed envs only if Cloudflare Email Sending fails
+# and you want the Resend fallback.
+RESEND_API_KEY=

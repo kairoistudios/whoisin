@@ -31,6 +31,13 @@ export const users = sqliteTable(
     createdAt: ts("created_at"),
     disabledAt: optionalTs("disabled_at"),
     deletedAt: optionalTs("deleted_at"),
+    // Better Auth user-model fields. The architecture User stays the identity
+    // record; these columns exist so magic-link sessions can reuse `users`.
+    emailVerified: integer("email_verified", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    image: text("image"),
+    updatedAt: text("updated_at").notNull().default("1970-01-01T00:00:00.000Z"),
   },
   (table) => [
     uniqueIndex("users_email_unique").on(table.email),
@@ -869,6 +876,80 @@ export type CancellationImpactSummary = {
   service_gap?: string;
 };
 
+/** Better Auth session rows. Mapped as the `session` model. */
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    id: id(),
+    expiresAt: ts("expires_at"),
+    token: text("token").notNull(),
+    createdAt: ts("created_at"),
+    updatedAt: ts("updated_at"),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (table) => [
+    uniqueIndex("sessions_token_unique").on(table.token),
+    index("sessions_user_id_idx").on(table.userId),
+  ],
+);
+
+/** Better Auth account rows. Magic-link sign-in still writes a provider account. */
+export const accounts = sqliteTable(
+  "accounts",
+  {
+    id: id(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: optionalTs("access_token_expires_at"),
+    refreshTokenExpiresAt: optionalTs("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: ts("created_at"),
+    updatedAt: ts("updated_at"),
+  },
+  (table) => [
+    index("accounts_user_id_idx").on(table.userId),
+    uniqueIndex("accounts_provider_account_unique").on(
+      table.providerId,
+      table.accountId,
+    ),
+  ],
+);
+
+/** Better Auth verification rows, including single-use magic-link tokens. */
+export const verifications = sqliteTable(
+  "verifications",
+  {
+    id: id(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: ts("expires_at"),
+    createdAt: ts("created_at"),
+    updatedAt: ts("updated_at"),
+  },
+  (table) => [index("verifications_identifier_idx").on(table.identifier)],
+);
+
+/**
+ * Simple magic-link rate-limit counters, keyed per email and per IP.
+ * Window start is a UTC ISO timestamp; expired windows are replaced in place.
+ */
+export const magicLinkRateLimits = sqliteTable("magic_link_rate_limits", {
+  id: id(),
+  windowStartedAt: ts("window_started_at"),
+  count: integer("count").notNull().default(0),
+});
+
 export const schemaTables = [
   "users",
   "communities",
@@ -897,4 +978,11 @@ export const schemaTables = [
   "offer_discussion_posts",
   "notifications",
   "audit_logs",
+] as const;
+
+export const authSchemaTables = [
+  "sessions",
+  "accounts",
+  "verifications",
+  "magic_link_rate_limits",
 ] as const;

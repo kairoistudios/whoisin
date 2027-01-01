@@ -29,3 +29,41 @@ code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.9em;
 }
+
+label {
+  display: block;
+  margin: 0 0 0.85rem;
+}
+
+input,
+textarea,
+button {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  font: inherit;
+}
+
+input[type="checkbox"] {
+  display: inline;
+  width: auto;
+  margin-right: 0.4rem;
+}
+
+button {
+  width: auto;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+}
+
+.error {
+  color: #8a1c1c;
+}
+
+.ok {
+  color: #1c5a32;
+}
+
+ul {
+  padding-left: 1.2rem;
+}

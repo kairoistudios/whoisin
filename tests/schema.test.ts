@@ -34,6 +34,7 @@ describe("schema migrations", () => {
       "0000_init_schema.sql",
       "0001_immutability_triggers.sql",
       "0002_glorious_mephistopheles.sql",
+      "0003_auth_enrollment.sql",
     ]);
 
     const index = migrated

@@ -14,8 +14,14 @@
   "upload_source_maps": true,
   // Top-level config is for local development only. Remote deploys must use --env dev or --env demo.
   "vars": {
-    "ENVIRONMENT": "local"
+    "ENVIRONMENT": "local",
+    "BETTER_AUTH_URL": "http://localhost:5173",
+    "MAILER_IMPLEMENTATION": "memory",
+    "EMAIL_ENFORCE_ALLOWLIST": "false",
+    "EMAIL_ALLOWED_RECIPIENTS": "",
+    "MAIL_FROM": "noreply@example.test"
   },
+  "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [
     {
       "binding": "DB",
@@ -31,8 +37,14 @@
     "dev": {
       "name": "whoisin-dev",
       "vars": {
-        "ENVIRONMENT": "dev"
+        "ENVIRONMENT": "dev",
+        "BETTER_AUTH_URL": "https://whoisin-dev.workers.dev",
+        "MAILER_IMPLEMENTATION": "cloudflare",
+        "EMAIL_ENFORCE_ALLOWLIST": "true",
+        "EMAIL_ALLOWED_RECIPIENTS": "",
+        "MAIL_FROM": "noreply@example.test"
       },
+      "send_email": [{ "name": "EMAIL" }],
       "d1_databases": [
         {
           "binding": "DB",
@@ -46,8 +58,14 @@
     "demo": {
       "name": "whoisin-demo",
       "vars": {
-        "ENVIRONMENT": "demo"
+        "ENVIRONMENT": "demo",
+        "BETTER_AUTH_URL": "https://whoisin-demo.workers.dev",
+        "MAILER_IMPLEMENTATION": "cloudflare",
+        "EMAIL_ENFORCE_ALLOWLIST": "true",
+        "EMAIL_ALLOWED_RECIPIENTS": "",
+        "MAIL_FROM": "noreply@example.test"
       },
+      "send_email": [{ "name": "EMAIL" }],
       "d1_databases": [
         {
           "binding": "DB",
