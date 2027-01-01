@@ -11,7 +11,7 @@ Anything not stated in the scope is marked **assumption, pending scope-interroga
 
 ## 1. Core data shapes
 
-Conventions: IDs are text ULIDs. Timestamps are UTC ISO strings. Money is integer cents plus a currency code. Every tenant-owned row carries `community_id`. Deletes are soft (`deleted_at`) except where noted.
+Conventions: IDs are text ULIDs. Timestamps are UTC ISO strings. Money is integer cents plus a currency code. Every tenant-owned row carries `community_id`. Deletes are soft (`deleted_at`) on mutable tables. `SignatureRecord` and `AuditLog` are append-only (enforced by trigger) and have no `deleted_at`. Every money field (`Tier.price`, `PaymentRecord.amount`) has a sibling `currency` (ISO 4217, default `USD`).
 
 ```ts
 type Id = string;
@@ -141,6 +141,7 @@ interface VendorCommunityApproval {
   decided_by?: Id;          // community admin
   decided_at?: Ts;
 }
+// Unique (community_id, vendor_id). Status changes update the row in place.
 
 interface Category {
   id: Id;
@@ -200,7 +201,7 @@ interface Commitment {
   id: Id;
   community_id: Id;
   offer_id: Id;
-  household_id: Id;         // one commitment per household per offer (unique)
+  household_id: Id;         // at most one ACTIVE commitment per household per offer (partial unique, see below)
   created_by_membership_id: Id;
   kind: "soft" | "hard";
   target_tier_id?: Id;      // soft: "in if we hit this tier"
@@ -212,6 +213,11 @@ interface Commitment {
   updated_at: Ts;
 }
 // Counts toward tier iff status = "locked". Soft stays "open" until locked or the offer closes/withdraws.
+// Active statuses: "open", "locked". Terminal statuses: "canceled", "withdrawn" (no transitions out).
+// Partial unique index: UNIQUE (offer_id, household_id) WHERE status IN ('open','locked').
+// A household whose commitment is canceled or withdrawn may commit to the same offer again
+// (decided by Johnny Ramondino, 2027-01-01). The new commitment is a new row with its own
+// existing-contract check; terminal rows stay as history.
 
 interface ExistingContractCheck {
   id: Id;
@@ -385,7 +391,7 @@ interface AuditLog {
 
 ### State rules
 
-- Commitment: `open` (soft only) → `locked` (hard on create, or soft after lock-in) → `canceled`. `open` → `withdrawn` when the homeowner drops a soft commitment or the offer is withdrawn.
+- Commitment: `open` (soft only) → `locked` (hard on create, or soft after lock-in) → `canceled`. `open` → `withdrawn` when the homeowner drops a soft commitment or the offer is withdrawn. `canceled` and `withdrawn` are terminal. Re-committing after either creates a new row; it never reopens the old one.
 - Offer: `draft` → `open` → `closed` | `withdrawn`.
 - Contract: `draft` → `awaiting_signature` → `signed` → `ended`; any pre-signed state → `void`.
 
@@ -397,7 +403,7 @@ A contract binds the homeowner to the **offer's tier schedule**, not to a fixed 
 
 Rules:
 
-1. **Tier count** = number of `Commitment` rows for the offer with `status = "locked"`. One per household (unique `(offer_id, household_id)`).
+1. **Tier count** = number of `Commitment` rows for the offer with `status = "locked"`. At most one active row per household, enforced by the partial unique index on `(offer_id, household_id)` over `open` and `locked`. Terminal rows (`canceled`, `withdrawn`) never count, so a household that cancels and re-commits is counted once.
 2. **Soft commitments never count** until they are locked.
 3. **Every change** to the locked count that changes the tier writes a `TierSnapshot` (`locked_household_count`, `tier_id`, `effective_from`).
 4. **Each service period is priced by the tier in effect at the period start.** A cancellation that drops the group below a tier changes the price from the next service, not retroactively. `PaymentRecord.tier_snapshot_id` records which tier priced each period.
@@ -411,7 +417,7 @@ Open points (assumption, pending scope-interrogator):
 - Whether a locked hard commitment with a future `start_date` counts toward the tier before its start date. Default: it counts from lock.
 - Whether a price can also go **up** only on cancellation, or on any drop (for example admin removal). Default: any change in locked count recomputes the tier.
 - How "next service" is defined for one-time services and projects. Default: one-time offers lock their tier at a closing date set on the offer.
-- Tier boundary overlap in the lawn example (0–15 and 15–30). Default: ranges are inclusive and must not overlap; tiers are validated on save.
+- Tier boundary overlap in the lawn example (0–15 and 15–30). Default: ranges are inclusive and must not overlap; tiers are validated on save. Overlap is checked in the offers module when a tier is saved, not by a schema constraint.
 - Whether the vendor must countersign. Default: vendor accepts by agreeing to the offer terms when the offer is posted; `SignatureRecord.signer_role` supports a vendor signature if required.
 
 ---
