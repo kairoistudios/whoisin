@@ -10,6 +10,7 @@ import {
   users,
 } from "../app/db/schema";
 import {
+  cancelCommitment,
   createCommitment,
   createExistingContractCheck,
   lockCommitment,
@@ -70,6 +71,12 @@ const otherVendor = actor({
   userId: "01SYNVEND0R000000000000002",
   email: "riley.vendor@example.com",
   name: "Riley Vendor",
+});
+const platform = actor({
+  userId: "01SYNP1ATF0RM0000000000001",
+  email: "pat.platform@example.test",
+  name: "Pat Platform",
+  platformRole: "platform_team",
 });
 
 async function addHousehold(
@@ -147,7 +154,9 @@ describe("contracts and signing", () => {
       .from(signatureRecords)
       .where(eq(signatureRecords.id, SEEDED_SIGNATURE))
       .get();
-    expect(signature?.contractSha256).toBe(row!.sha256);
+    const recomputed = await sha256Hex(row!.renderedBody!);
+    expect(recomputed).toBe(row!.sha256);
+    expect(signature?.contractSha256).toBe(recomputed);
   });
 
   it("creates a contract after a hard commitment locks and does not recount on sign", async () => {
@@ -197,6 +206,8 @@ describe("contracts and signing", () => {
     expect(signature?.contractSha256).toBe(contract!.sha256);
     expect(signature?.signerEmail).toBe("casey.homeowner@example.com");
     expect(signature?.provider).toBe("in_house");
+    expect(signature?.signerRole).toBe("homeowner");
+    expect(signature?.signerUserId).toBe(casey.userId);
     expect(signature?.consentTextVersion).toBe(CONSENT_TEXT_VERSION);
 
     const audit = await db
@@ -384,6 +395,131 @@ describe("contracts and signing", () => {
     const adminView = await getContractForActor(db, admin, COMMUNITY_A, SEEDED_CONTRACT);
     expect(adminView.id).toBe(SEEDED_CONTRACT);
     expect(adminView.canSign).toBe(false);
+
+    const platformView = await getContractForActor(
+      db,
+      platform,
+      COMMUNITY_A,
+      SEEDED_CONTRACT,
+    );
+    expect(platformView.id).toBe(SEEDED_CONTRACT);
+    expect(platformView.canSign).toBe(false);
+  });
+
+  it("lets only the owning homeowner sign and writes nothing for other roles", async () => {
+    const db = openTestDb(true);
+    await lockCommitment(db, blake, {
+      communityId: COMMUNITY_A,
+      commitmentId: "01SYNC0MM1TS0FT00000000002",
+    });
+    const contract = await db
+      .select()
+      .from(contracts)
+      .where(eq(contracts.commitmentId, "01SYNC0MM1TS0FT00000000002"))
+      .get();
+    expect(contract?.status).toBe("awaiting_signature");
+
+    const blakeView = await getContractForActor(db, blake, COMMUNITY_A, contract!.id);
+    expect(blakeView.canSign).toBe(true);
+
+    const denied = [
+      { who: platform, status: 403 },
+      { who: admin, status: 403 },
+      { who: vendor, status: 403 },
+      { who: avery, status: 404 },
+    ] as const;
+
+    for (const attempt of denied) {
+      if (attempt.who !== avery) {
+        const view = await getContractForActor(
+          db,
+          attempt.who,
+          COMMUNITY_A,
+          contract!.id,
+        );
+        expect(view.canSign).toBe(false);
+      } else {
+        await expect(
+          getContractForActor(db, attempt.who, COMMUNITY_A, contract!.id),
+        ).rejects.toMatchObject({ status: 404 });
+      }
+      await expect(
+        signAs(db, attempt.who, contract!.id, contract!.sha256),
+      ).rejects.toMatchObject({ status: attempt.status });
+    }
+
+    const signaturesBefore = await db
+      .select()
+      .from(signatureRecords)
+      .where(eq(signatureRecords.contractId, contract!.id));
+    expect(signaturesBefore).toHaveLength(0);
+    const auditsBefore = await db
+      .select()
+      .from(auditLogs)
+      .where(
+        and(eq(auditLogs.action, "contract.sign"), eq(auditLogs.resourceId, contract!.id)),
+      );
+    expect(auditsBefore).toHaveLength(0);
+
+    const signed = await signAs(db, blake, contract!.id, contract!.sha256);
+    const signature = await db
+      .select()
+      .from(signatureRecords)
+      .where(eq(signatureRecords.id, signed.signatureRecordId))
+      .get();
+    expect(signature?.signerRole).toBe("homeowner");
+    expect(signature?.signerUserId).toBe(blake.userId);
+    expect(signature?.signerEmail).toBe("blake.homeowner@example.com");
+
+    const after = await getContractForActor(db, blake, COMMUNITY_A, contract!.id);
+    expect(after.canSign).toBe(false);
+    expect(after.status).toBe("signed");
+  });
+
+  it("hides the sign form after cancel and keeps can-sign aligned with the action", async () => {
+    const db = openTestDb(true);
+    await lockCommitment(db, blake, {
+      communityId: COMMUNITY_A,
+      commitmentId: "01SYNC0MM1TS0FT00000000002",
+    });
+    const contract = await db
+      .select()
+      .from(contracts)
+      .where(eq(contracts.commitmentId, "01SYNC0MM1TS0FT00000000002"))
+      .get();
+    const beforeCancel = await getContractForActor(
+      db,
+      blake,
+      COMMUNITY_A,
+      contract!.id,
+    );
+    expect(beforeCancel.canSign).toBe(true);
+
+    await cancelCommitment(db, blake, {
+      communityId: COMMUNITY_A,
+      commitmentId: "01SYNC0MM1TS0FT00000000002",
+    });
+
+    const afterCancel = await getContractForActor(db, blake, COMMUNITY_A, contract!.id);
+    expect(afterCancel.canSign).toBe(false);
+    expect(afterCancel.status).toBe("awaiting_signature");
+
+    await expect(
+      signAs(db, blake, contract!.id, contract!.sha256),
+    ).rejects.toMatchObject({ status: 400 });
+
+    const signatures = await db
+      .select()
+      .from(signatureRecords)
+      .where(eq(signatureRecords.contractId, contract!.id));
+    expect(signatures).toHaveLength(0);
+    const audits = await db
+      .select()
+      .from(auditLogs)
+      .where(
+        and(eq(auditLogs.action, "contract.sign"), eq(auditLogs.resourceId, contract!.id)),
+      );
+    expect(audits).toHaveLength(0);
   });
 
   it("audits an authorized document download", async () => {

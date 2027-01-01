@@ -14,15 +14,17 @@ import {
 } from "~/db/schema";
 import type { AppDb } from "~/db/types";
 import { writeAuditLog } from "./audit.server";
-import { assertAuthorized, notFound, type Actor } from "./authz";
+import { assertAuthorized, authorize, notFound, type Actor } from "./authz";
 import { renderContractDocument } from "./contract-render";
 import {
   canSignContract,
   CONSENT_TEXT_VERSION,
+  contractIsSignable,
   contractStorageKey,
   isContractStatus,
   PLACEHOLDER_TEMPLATE_BODY,
   type ContractStatus,
+  type SignerRole,
 } from "./contracts";
 import { getMembership } from "./guards.server";
 import { sha256Hex } from "./hash";
@@ -85,12 +87,53 @@ async function loadLiveTiers(db: AppDb, offerId: string) {
   return rows.sort((a, b) => a.position - b.position);
 }
 
-async function authorizeContractAccess(
+type ContractReadAccess = {
+  membership: Awaited<ReturnType<typeof getMembership>>;
+  vendorUser: boolean;
+};
+
+type ContractSignDecision =
+  | {
+      allowed: true;
+      signerRole: SignerRole;
+      membership: NonNullable<Awaited<ReturnType<typeof getMembership>>>;
+    }
+  | {
+      allowed: false;
+      status: 403 | 404;
+    };
+
+async function loadCommitmentForContract(
+  db: AppDb,
+  contract: typeof contracts.$inferSelect,
+) {
+  return (
+    (await db
+      .select()
+      .from(commitments)
+      .where(and(eq(commitments.id, contract.commitmentId), isNull(commitments.deletedAt)))
+      .get()) ?? null
+  );
+}
+
+function householdOwnsCommitment(
+  membership: NonNullable<Awaited<ReturnType<typeof getMembership>>>,
+  commitment: typeof commitments.$inferSelect,
+) {
+  return (
+    membership.status === "approved" &&
+    Boolean(membership.householdId) &&
+    membership.householdId === commitment.householdId
+  );
+}
+
+/** Read access: owning household, community admin, approved vendor, or platform team. */
+async function authorizeContractRead(
   db: AppDb,
   actor: Actor,
   contract: typeof contracts.$inferSelect,
-  action: "contract.read" | "contract.sign" | "contract.download",
-) {
+  action: "contract.read" | "contract.download",
+): Promise<ContractReadAccess> {
   const membership = await getMembership(db, contract.communityId, actor.userId);
   const vendorUser = await isVendorUser(db, contract.vendorId, actor.userId);
 
@@ -108,9 +151,6 @@ async function authorizeContractAccess(
     if (!approved) {
       notFound();
     }
-    if (action === "contract.sign") {
-      throw new Response("Forbidden", { status: 403 });
-    }
     assertAuthorized(actor, action, {
       communityId: contract.communityId,
       vendorUser: true,
@@ -125,25 +165,11 @@ async function authorizeContractAccess(
     throw new Response("Forbidden", { status: 403 });
   }
 
-  const ownHousehold =
-    Boolean(membership.householdId) &&
-    membership.id === contract.homeownerMembershipId;
-  const adminRead =
-    membership.role === "admin" && action !== "contract.sign";
-
-  if (action === "contract.sign") {
-    if (!membership.householdId || membership.role !== "homeowner") {
-      throw new Response("Forbidden", { status: 403 });
-    }
-    if (!ownHousehold) {
-      notFound();
-    }
-    assertAuthorized(actor, action, {
-      communityId: contract.communityId,
-      membership,
-    });
-    return { membership, vendorUser };
-  }
+  const commitment = await loadCommitmentForContract(db, contract);
+  const ownHousehold = Boolean(
+    commitment && householdOwnsCommitment(membership, commitment),
+  );
+  const adminRead = membership.role === "admin";
 
   if (!ownHousehold && !adminRead) {
     notFound();
@@ -153,6 +179,76 @@ async function authorizeContractAccess(
     membership,
   });
   return { membership, vendorUser };
+}
+
+/**
+ * Sign access is separate from read access. Only an approved member of the
+ * household that owns the commitment may sign. Platform team, community admin,
+ * and vendor readers get 403. Other households get 404.
+ */
+async function decideContractSignAccess(
+  db: AppDb,
+  actor: Actor,
+  contract: typeof contracts.$inferSelect,
+): Promise<ContractSignDecision> {
+  const membership = await getMembership(db, contract.communityId, actor.userId);
+  const vendorUser = await isVendorUser(db, contract.vendorId, actor.userId);
+  const commitment = await loadCommitmentForContract(db, contract);
+  if (!commitment || commitment.communityId !== contract.communityId) {
+    return { allowed: false, status: 404 };
+  }
+
+  if (membership && householdOwnsCommitment(membership, commitment)) {
+    if (membership.role !== "homeowner") {
+      return { allowed: false, status: 403 };
+    }
+    if (!authorize(actor, "contract.sign", { communityId: contract.communityId, membership })) {
+      return { allowed: false, status: 403 };
+    }
+    const signerRole: SignerRole = membership.role;
+    return { allowed: true, signerRole, membership };
+  }
+
+  if (actor.platformRole === "platform_team") {
+    return { allowed: false, status: 403 };
+  }
+  if (vendorUser) {
+    const approved = await isVendorApprovedForCommunity(
+      db,
+      contract.communityId,
+      contract.vendorId,
+    );
+    return { allowed: false, status: approved ? 403 : 404 };
+  }
+  if (!membership) {
+    return { allowed: false, status: 404 };
+  }
+  if (membership.status !== "approved" || membership.role === "admin") {
+    return { allowed: false, status: 403 };
+  }
+  return { allowed: false, status: 404 };
+}
+
+function denySign(decision: Extract<ContractSignDecision, { allowed: false }>): never {
+  throw new Response(decision.status === 403 ? "Forbidden" : "Not found", {
+    status: decision.status,
+  });
+}
+
+async function actorCanSignContract(
+  db: AppDb,
+  actor: Actor,
+  contract: typeof contracts.$inferSelect,
+): Promise<boolean> {
+  const decision = await decideContractSignAccess(db, actor, contract);
+  if (!decision.allowed) {
+    return false;
+  }
+  const commitment = await loadCommitmentForContract(db, contract);
+  return contractIsSignable({
+    contractStatus: contract.status,
+    commitmentStatus: commitment?.status,
+  });
 }
 
 async function renderForCommitment(
@@ -385,7 +481,7 @@ export async function getContractForActor(
   if (!contract || contract.communityId !== communityId) {
     notFound();
   }
-  const access = await authorizeContractAccess(db, actor, contract, "contract.read");
+  await authorizeContractRead(db, actor, contract, "contract.read");
 
   let current = contract;
   if (!current.renderedBody) {
@@ -427,10 +523,6 @@ export async function getContractForActor(
     });
   }
 
-  const ownHousehold =
-    access.membership?.id === current.homeownerMembershipId &&
-    access.membership.status === "approved";
-
   return {
     id: current.id,
     communityId: current.communityId,
@@ -454,7 +546,7 @@ export async function getContractForActor(
       signedAt: row.signedAt,
       provider: row.provider,
     })),
-    canSign: Boolean(ownHousehold && canSignContract(current.status)),
+    canSign: await actorCanSignContract(db, actor, current),
   };
 }
 
@@ -470,7 +562,7 @@ export async function downloadContractDocument(
   if (!contract) {
     notFound();
   }
-  await authorizeContractAccess(db, actor, contract, "contract.download");
+  await authorizeContractRead(db, actor, contract, "contract.download");
   await writeAuditLog(db, {
     actorUserId: actor.userId,
     communityId,
@@ -500,7 +592,10 @@ export async function signContract(
   if (!contract || contract.communityId !== input.communityId) {
     notFound();
   }
-  await authorizeContractAccess(db, actor, contract, "contract.sign");
+  const signDecision = await decideContractSignAccess(db, actor, contract);
+  if (!signDecision.allowed) {
+    denySign(signDecision);
+  }
 
   if (!input.consent) {
     badRequest("Electronic signature consent is required.");
@@ -515,12 +610,14 @@ export async function signContract(
     badRequest("This contract cannot be signed.");
   }
 
-  const commitment = await db
-    .select()
-    .from(commitments)
-    .where(eq(commitments.id, contract.commitmentId))
-    .get();
-  if (!commitment || commitment.status !== "locked") {
+  const commitment = await loadCommitmentForContract(db, contract);
+  if (
+    !commitment ||
+    !contractIsSignable({
+      contractStatus: contract.status,
+      commitmentStatus: commitment.status,
+    })
+  ) {
     badRequest("Only a locked commitment can be signed.");
   }
 
@@ -543,17 +640,17 @@ export async function signContract(
     badRequest("The signed content hash does not match the contract.");
   }
 
-  const existingHomeownerSignature = await db
+  const existingRoleSignature = await db
     .select()
     .from(signatureRecords)
     .where(
       and(
         eq(signatureRecords.contractId, current.id),
-        eq(signatureRecords.signerRole, "homeowner"),
+        eq(signatureRecords.signerRole, signDecision.signerRole),
       ),
     )
     .get();
-  if (existingHomeownerSignature) {
+  if (existingRoleSignature) {
     badRequest("This contract is already signed.");
   }
 
@@ -561,7 +658,7 @@ export async function signContract(
   const provider = getSignatureProvider(db);
   const recorded = await provider.sign({
     contractId: current.id,
-    signerRole: "homeowner",
+    signerRole: signDecision.signerRole,
     signerUserId: actor.userId,
     signerEmail: actor.email,
     consentTextVersion: CONSENT_TEXT_VERSION,

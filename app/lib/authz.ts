@@ -70,6 +70,13 @@ export function authorize(
   }
 
   if (actor.platformRole === "platform_team") {
+    // Platform team may read contracts, but signing is a household act.
+    if (action === "contract.sign") {
+      return Boolean(
+        resource.membership?.status === "approved" &&
+          resource.membership.householdId,
+      );
+    }
     return true;
   }
 
