@@ -1,5 +1,16 @@
 # QA results
 
+## Latest run (step 4)
+
+[Who Is In v1 step 4 at b465fb2](step4-b465fb2.md), finished 2027-01-01T19:50:19Z UTC / 01/01/2027, 14:50:19 EST.
+
+| Environment | URL | Verdict | Passed | Failed | Blocked | Not verified | Not run |
+|---|---|---|---:|---:|---:|---:|---:|
+| dev | https://whoisin-dev.johnny-f67.workers.dev | **PASS** | 16 | 0 | 1 | 0 | 0 |
+| demo | https://whoisin-demo.johnny-f67.workers.dev | **PASS** | 6 | 0 | 0 | 0 | 1 |
+
+All step 4 checks passed on dev and demo (0 failures). Migration `0004_tier_position_partial_unique` and partial unique indexes are present on both databases. Draft tier replacement soft-deletes old rows, pending categories block offer creation and opening, locking/canceling updates counts/tiers and writes `TierSnapshot` rows, concurrency checks stayed consistent, and browser commit/lock flow hydrated with 0 console errors and 0 CSP violations. Magic-link email delivery is still blocked because mail is not configured. Demo was checked read-only.
+
 ## Latest run (step 3 retest 2)
 
 [Who Is In v1 step 3 retest 2 at d64b6d3](step3-retest2-d64b6d3.md), finished 2027-01-01T19:21:31Z UTC / 01/01/2027, 14:21:31 EST.
