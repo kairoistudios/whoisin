@@ -58,6 +58,7 @@ export type AuthzResource = {
   membership?: MembershipView | null;
   ownerUserId?: string;
   vendorUser?: boolean;
+  vendorCommunityApproved?: boolean;
 };
 
 export function authorize(
@@ -120,6 +121,10 @@ export function authorize(
     case "offer.post":
       return Boolean(approved && membership?.role === "admin");
     case "offer.read":
+      if (resource.vendorUser) {
+        return Boolean(resource.vendorCommunityApproved);
+      }
+      return Boolean(approved);
     case "commitment.read":
       return Boolean(approved || resource.vendorUser);
     case "commitment.create":

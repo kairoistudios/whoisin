@@ -9,7 +9,7 @@ import {
 } from "~/db/schema";
 import type { AppDb } from "~/db/types";
 import { writeAuditLog } from "./audit.server";
-import { assertAuthorized, notFound, type Actor } from "./authz";
+import { assertAuthorized, authorize, notFound, type Actor } from "./authz";
 import { getMembership, requireCommunityAccess } from "./guards.server";
 import { createId, nowIso } from "./ids";
 import {
@@ -18,7 +18,6 @@ import {
   type OfferStatus,
 } from "./offer-status";
 import { withdrawOpenCommitmentsForOffer } from "./commitments.server";
-import { PLACEHOLDER_TEMPLATE_BODY } from "./contracts";
 import { sha256Hex } from "./hash";
 import { validateTierSchedule, type TierScheduleItem } from "./tiers";
 import {
@@ -117,16 +116,17 @@ export async function createContractTemplate(
     vendorId?: string | null;
     version: number;
     bodyR2Key: string;
-    sha256: string;
+    sha256?: string | null;
     body?: string | null;
   },
 ) {
   assertAuthorized(actor, "template.manage");
+  const body = input.body?.trim() ?? "";
+  if (!body) {
+    throw new Response("A template body is required.", { status: 400 });
+  }
   const id = createId();
-  const body = input.body?.trim() || PLACEHOLDER_TEMPLATE_BODY;
-  const sha256 = input.body?.trim()
-    ? await sha256Hex(body)
-    : input.sha256.toLowerCase();
+  const sha256 = await sha256Hex(body);
   await db.insert(contractTemplates).values({
     id,
     categoryId: input.categoryId || null,
@@ -228,7 +228,13 @@ export async function getOfferForActor(
       communityId,
       offer.vendorId,
     );
-    if (!approved && offer.status !== "draft") {
+    if (
+      !authorize(actor, "offer.read", {
+        communityId,
+        vendorUser: true,
+        vendorCommunityApproved: approved,
+      })
+    ) {
       notFound();
     }
     return offer;
@@ -477,10 +483,32 @@ export async function listOffersForVendor(db: AppDb, actor: Actor, vendorId: str
     notFound();
   }
   assertAuthorized(actor, "vendor.read", { vendorUser });
-  return db
+  const rows = await db
     .select()
     .from(offers)
     .where(and(eq(offers.vendorId, vendorId), isNull(offers.deletedAt)));
+  if (actor.platformRole === "platform_team") {
+    return rows;
+  }
+
+  const visible: typeof rows = [];
+  for (const offer of rows) {
+    const approved = await isVendorApprovedForCommunity(
+      db,
+      offer.communityId,
+      vendorId,
+    );
+    if (
+      authorize(actor, "offer.read", {
+        communityId: offer.communityId,
+        vendorUser: true,
+        vendorCommunityApproved: approved,
+      })
+    ) {
+      visible.push(offer);
+    }
+  }
+  return visible;
 }
 
 export async function listTemplatesForOfferForm(db: AppDb) {
