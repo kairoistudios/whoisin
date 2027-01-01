@@ -245,15 +245,26 @@ export default function OfferDetail({ loaderData }: Route.ComponentProps) {
             </>
           ) : null}
           {view.activeCommitment.status === "locked" ? (
-            <Form method="post">
-              <input type="hidden" name="intent" value="cancel" />
-              <input
-                type="hidden"
-                name="commitmentId"
-                value={view.activeCommitment.id}
-              />
-              <button type="submit">Cancel commitment</button>
-            </Form>
+            <>
+              {view.activeCommitment.contractId ? (
+                <p>
+                  <Link
+                    to={`/communities/${loaderData.communityId}/contracts/${view.activeCommitment.contractId}`}
+                  >
+                    View contract
+                  </Link>
+                </p>
+              ) : null}
+              <Form method="post">
+                <input type="hidden" name="intent" value="cancel" />
+                <input
+                  type="hidden"
+                  name="commitmentId"
+                  value={view.activeCommitment.id}
+                />
+                <button type="submit">Cancel commitment</button>
+              </Form>
+            </>
           ) : null}
         </section>
       ) : null}

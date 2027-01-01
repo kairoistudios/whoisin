@@ -21,6 +21,14 @@ export default [
     "routes/communities.$communityId.offers.$offerId.tsx",
   ),
   route(
+    "communities/:communityId/contracts/:contractId",
+    "routes/communities.$communityId.contracts.$contractId.tsx",
+  ),
+  route(
+    "communities/:communityId/contracts/:contractId/document",
+    "routes/communities.$communityId.contracts.$contractId.document.ts",
+  ),
+  route(
     "communities/:communityId/admin/approvals",
     "routes/communities.$communityId.admin.approvals.tsx",
   ),

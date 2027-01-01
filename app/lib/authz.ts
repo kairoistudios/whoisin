@@ -48,7 +48,10 @@ export type AuthzAction =
   | "commitment.lock"
   | "commitment.cancel"
   | "commitment.withdraw"
-  | "contract_check.create";
+  | "contract_check.create"
+  | "contract.read"
+  | "contract.sign"
+  | "contract.download";
 
 export type AuthzResource = {
   communityId?: string;
@@ -117,7 +120,11 @@ export function authorize(
     case "commitment.cancel":
     case "commitment.withdraw":
     case "contract_check.create":
+    case "contract.sign":
       return Boolean(approved && membership?.householdId);
+    case "contract.read":
+    case "contract.download":
+      return Boolean(approved || resource.vendorUser);
     default:
       return false;
   }

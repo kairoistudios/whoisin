@@ -22,6 +22,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
       bodyR2Key: row.bodyR2Key,
       sha256: row.sha256,
       legalReviewStatus: row.legalReviewStatus,
+      body: row.body,
     })),
   };
 }
@@ -39,6 +40,7 @@ export async function action({ request, context }: Route.ActionArgs) {
       version: form.version,
       bodyR2Key: form.bodyR2Key,
       sha256: form.sha256,
+      body: form.body || null,
     });
     return { ok: true as const, message: "Contract template record saved." };
   } catch (error) {
@@ -55,8 +57,9 @@ export default function PlatformTemplates({ loaderData }: Route.ComponentProps) 
     <main>
       <h1>Contract templates</h1>
       <p>
-        R2 is deferred. Template bodies stay as placeholder <code>body_r2_key</code>{" "}
-        values. No files are uploaded.
+        R2 is deferred. Canonical template text is stored in D1.{" "}
+        <code>body_r2_key</code> is kept for later private storage. No files are
+        uploaded.
       </p>
       <p>
         <Link to="/platform">Platform team</Link>
@@ -87,6 +90,14 @@ export default function PlatformTemplates({ loaderData }: Route.ComponentProps) 
           />
         </label>
         <label>
+          Template body (pending legal review)
+          <textarea
+            name="body"
+            defaultValue="PLACEHOLDER TEMPLATE TEXT. Pending legal review. This is not a real contract and must not be used with real homeowners."
+            rows={4}
+          />
+        </label>
+        <label>
           SHA-256
           <input
             type="text"
@@ -101,6 +112,7 @@ export default function PlatformTemplates({ loaderData }: Route.ComponentProps) 
         {loaderData.templates.map((template) => (
           <li key={template.id}>
             v{template.version} · {template.bodyR2Key} · {template.legalReviewStatus}
+            {template.body ? " · D1 body stored" : ""}
           </li>
         ))}
       </ul>

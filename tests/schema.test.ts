@@ -36,6 +36,7 @@ describe("schema migrations", () => {
       "0002_glorious_mephistopheles.sql",
       "0003_auth_enrollment.sql",
       "0004_tier_position_partial_unique.sql",
+      "0005_contracts_d1_body.sql",
     ]);
 
     const index = migrated
@@ -436,6 +437,7 @@ describe("seed", () => {
       "0002_glorious_mephistopheles.sql",
       "0003_auth_enrollment.sql",
       "0004_tier_position_partial_unique.sql",
+      "0005_contracts_d1_body.sql",
     ]);
 
     expect(() => applySeed(db)).not.toThrow();

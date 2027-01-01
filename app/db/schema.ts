@@ -379,6 +379,8 @@ export const contractTemplates = sqliteTable(
     vendorId: text("vendor_id").references(() => vendors.id),
     version: integer("version").notNull(),
     bodyR2Key: text("body_r2_key").notNull(),
+    // Canonical template text lives in D1 while private R2 is deferred.
+    body: text("body"),
     sha256: text("sha256").notNull(),
     legalReviewStatus: text("legal_review_status").notNull().default("not_reviewed"),
     deletedAt: optionalTs("deleted_at"),
@@ -590,6 +592,8 @@ export const contracts = sqliteTable(
       .references(() => contractTemplates.id),
     templateVersion: integer("template_version").notNull(),
     pdfR2Key: text("pdf_r2_key").notNull(),
+    // Exact rendered contract text hashed at signing time. R2 PDF storage is deferred.
+    renderedBody: text("rendered_body"),
     sha256: text("sha256").notNull(),
     status: text("status").notNull().default("draft"),
     createdAt: ts("created_at"),

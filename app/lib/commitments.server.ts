@@ -23,6 +23,10 @@ import { getMembership, requireCommunityAccess } from "./guards.server";
 import { createId, nowIso } from "./ids";
 import { isVendorApprovedForCommunity, isVendorUser } from "./vendors.server";
 import { tierForLockedCount } from "./tier-engine";
+import {
+  ensureContractForLockedCommitment,
+  getContractIdForCommitment,
+} from "./contracts.server";
 
 export type ExistingContractCheckInput = {
   communityId: string;
@@ -462,6 +466,13 @@ export async function createCommitment(
     metadata: { offer_id: offer.id, kind: input.kind, status },
   });
 
+  if (status === "locked") {
+    await ensureContractForLockedCommitment(db, {
+      communityId: input.communityId,
+      commitmentId: id,
+    });
+  }
+
   return { commitmentId: id, state };
 }
 
@@ -527,6 +538,10 @@ export async function lockCommitment(
     action: "commitment.locked",
     resourceType: "commitment",
     resourceId: row.id,
+  });
+  await ensureContractForLockedCommitment(db, {
+    communityId: input.communityId,
+    commitmentId: row.id,
   });
   return state;
 }
@@ -791,6 +806,7 @@ export async function getOfferCommitmentView(
           status: activeCommitment.status,
           targetTierId: activeCommitment.targetTierId,
           startDate: activeCommitment.startDate,
+          contractId: await getContractIdForCommitment(db, activeCommitment.id),
         }
       : null,
     unusedChecks: unusedChecks.map((row) => ({

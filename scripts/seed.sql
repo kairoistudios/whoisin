@@ -157,13 +157,15 @@ ON CONFLICT(id) DO UPDATE SET
   review_status = excluded.review_status,
   created_by = excluded.created_by;
 
-INSERT INTO contract_templates (id, category_id, vendor_id, version, body_r2_key, sha256, legal_review_status) VALUES
-  ('01SYNTEMP1ATE0000000000001', '01SYNCATEG0RY0000000000001', '01SYNVEND0RBIZ000000000001', 1, 'templates/synthetic-lawn-v1.txt', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'not_reviewed')
+INSERT INTO contract_templates (id, category_id, vendor_id, version, body_r2_key, body, sha256, legal_review_status) VALUES
+  ('01SYNTEMP1ATE0000000000001', '01SYNCATEG0RY0000000000001', '01SYNVEND0RBIZ000000000001', 1, 'templates/synthetic-lawn-v1.txt', 'PLACEHOLDER TEMPLATE TEXT. Pending legal review.
+This is not a real contract and must not be used with real homeowners.', '763758110128d9c1d923d68405ca08f35c57388f71ebf9aac6708376135dad82', 'not_reviewed')
 ON CONFLICT(id) DO UPDATE SET
   category_id = excluded.category_id,
   vendor_id = excluded.vendor_id,
   version = excluded.version,
   body_r2_key = excluded.body_r2_key,
+  body = excluded.body,
   sha256 = excluded.sha256,
   legal_review_status = excluded.legal_review_status;
 
@@ -249,8 +251,32 @@ ON CONFLICT(id) DO UPDATE SET
   effective_from = excluded.effective_from,
   created_at = excluded.created_at;
 
-INSERT INTO contracts (id, community_id, commitment_id, homeowner_membership_id, vendor_id, offer_id, tier_schedule_offer_id, template_id, template_version, pdf_r2_key, sha256, status, created_at) VALUES
-  ('01SYNC0NTRACT0000000000001', '01SYNC0MMVNTY0000000000001', '01SYNC0MM1THARD00000000001', '01SYNMEMB0WNERA00000000001', '01SYNVEND0RBIZ000000000001', '01SYN0FFERLAWN000000000001', '01SYN0FFERLAWN000000000001', '01SYNTEMP1ATE0000000000001', 1, '01SYNC0MMVNTY0000000000001/contracts/synthetic-sample.pdf', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', 'signed', '2027-01-01T00:00:00.000Z')
+INSERT INTO contracts (id, community_id, commitment_id, homeowner_membership_id, vendor_id, offer_id, tier_schedule_offer_id, template_id, template_version, pdf_r2_key, rendered_body, sha256, status, created_at) VALUES
+  ('01SYNC0NTRACT0000000000001', '01SYNC0MMVNTY0000000000001', '01SYNC0MM1THARD00000000001', '01SYNMEMB0WNERA00000000001', '01SYNVEND0RBIZ000000000001', '01SYN0FFERLAWN000000000001', '01SYN0FFERLAWN000000000001', '01SYNTEMP1ATE0000000000001', 1, '01SYNC0MMVNTY0000000000001/contracts/01SYNC0NTRACT0000000000001.txt', 'WHO IS IN CONTRACT
+PENDING LEGAL REVIEW. Placeholder financial and legal copy. Not for real homeowners.
+
+Template: 01SYNTEMP1ATE0000000000001 version 1
+Template legal review: not_reviewed
+Community: Example Oaks (01SYNC0MMVNTY0000000000001)
+Offer: Example Oaks lawn visits (01SYN0FFERLAWN000000000001)
+Vendor: Fakes Lawn Co (01SYNVEND0RBIZ000000000001)
+Household: 100 example street (01SYNH0VSEH01D000000000001)
+Homeowner: Avery Homeowner <avery.homeowner@example.com> (01SYNMEMB0WNERA00000000001)
+Commitment: 01SYNC0MM1THARD00000000001 (hard)
+Start date: on lock
+
+This contract binds the homeowner to the offer''s tier schedule, not to a fixed price.
+Each service period is priced at the tier in effect when the period starts.
+If the locked household count changes, the new price applies from the next service.
+
+Tier schedule:
+- position 0: 0-1 households, 4500 USD per_visit, Standard mow · season · crew
+- position 1: 2+ households, 3500 USD per_visit, Standard mow plus edge · season · crew
+
+Template body:
+PLACEHOLDER TEMPLATE TEXT. Pending legal review.
+This is not a real contract and must not be used with real homeowners.
+', '2418adfc41ad57ea8dfd27fc468e0f77458629f7866e88db47ee51ff1c0591f1', 'signed', '2027-01-01T00:00:00.000Z')
 ON CONFLICT(id) DO UPDATE SET
   community_id = excluded.community_id,
   commitment_id = excluded.commitment_id,
@@ -261,13 +287,14 @@ ON CONFLICT(id) DO UPDATE SET
   template_id = excluded.template_id,
   template_version = excluded.template_version,
   pdf_r2_key = excluded.pdf_r2_key,
+  rendered_body = excluded.rendered_body,
   sha256 = excluded.sha256,
   status = excluded.status,
   created_at = excluded.created_at;
 
 -- signature_records is insert-only; UPDATE is blocked by trigger.
 INSERT INTO signature_records (id, contract_id, signer_role, signer_user_id, signer_email, consent_text_version, consent_checked_at, contract_sha256, signed_at, ip, user_agent, provider) VALUES
-  ('01SYNS1GNATVRE000000000001', '01SYNC0NTRACT0000000000001', 'homeowner', '01SYN0WNERAAAA000000000001', 'avery.homeowner@example.com', 'v1', '2027-01-01T00:00:00.000Z', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb', '2027-01-01T00:00:00.000Z', '203.0.113.10', 'SyntheticSeed/1.0', 'in_house')
+  ('01SYNS1GNATVRE000000000001', '01SYNC0NTRACT0000000000001', 'homeowner', '01SYN0WNERAAAA000000000001', 'avery.homeowner@example.com', 'v1-pending-legal-review', '2027-01-01T00:00:00.000Z', '2418adfc41ad57ea8dfd27fc468e0f77458629f7866e88db47ee51ff1c0591f1', '2027-01-01T00:00:00.000Z', '203.0.113.10', 'SyntheticSeed/1.0', 'in_house')
 ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO payment_records (id, community_id, contract_id, period_start, period_end, amount_cents, currency, tier_snapshot_id, method_note, recorded_by_user_id, recorded_at, source) VALUES

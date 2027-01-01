@@ -5,7 +5,7 @@ Group buying for homeowner communities. This repository is the v1 app: TypeScrip
 Architecture: [`docs/architecture/who-is-in-architecture.md`](docs/architecture/who-is-in-architecture.md)  
 Scope: [`docs/scope/who-is-in-scope.md`](docs/scope/who-is-in-scope.md)
 
-Step 1 lands the scaffold, the full §1 schema, migrations, synthetic seed data, and `dev` / `demo` environment bindings. Step 2 adds Better Auth magic-link sessions, community enrollment, resident-record matching, admin approval, and the financial-implications agreement. Step 3 adds vendor applications, platform review, community vendor approval, categories, draft offers, tier schedules, and contract template records. Step 4 adds existing-contract checks, soft and hard commitments, and the tier engine with atomic recounts and `TierSnapshot` rows. Contracts, cancellation previews, payments, and posts come in later steps.
+Step 1 lands the scaffold, the full §1 schema, migrations, synthetic seed data, and `dev` / `demo` environment bindings. Step 2 adds Better Auth magic-link sessions, community enrollment, resident-record matching, admin approval, and the financial-implications agreement. Step 3 adds vendor applications, platform review, community vendor approval, categories, draft offers, tier schedules, and contract template records. Step 4 adds existing-contract checks, soft and hard commitments, and the tier engine with atomic recounts and `TierSnapshot` rows. Step 5 adds contracts, in-house click-to-sign behind `SignatureProvider`, signed-content SHA-256 records, and authorized contract document access. Cancellation previews, notifications, payments, and posts come in later steps. Private R2 remains deferred; canonical contract text lives in D1.
 
 ## Setup
 
