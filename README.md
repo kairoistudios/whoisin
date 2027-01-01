@@ -164,3 +164,5 @@ Cloudflare Email Sending setup:
 ## Seed data
 
 `scripts/seed.sql` uses synthetic rows only: names such as Avery Homeowner, emails at `example.com` / `example.test`, and addresses such as `100 example street`. The seed script refuses to run if the target environment name contains `prod`.
+
+The seed is idempotent and converges on re-run: seeded rows are upserted by `id`, so changed synthetic values are restored. Data changes that must reach real (non-seed) rows belong in a migration, not the seed.
