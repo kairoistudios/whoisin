@@ -38,7 +38,7 @@
       "name": "whoisin-dev",
       "vars": {
         "ENVIRONMENT": "dev",
-        "BETTER_AUTH_URL": "https://whoisin-dev.workers.dev",
+        "BETTER_AUTH_URL": "https://whoisin-dev.johnny-f67.workers.dev",
         "MAILER_IMPLEMENTATION": "cloudflare",
         "EMAIL_ENFORCE_ALLOWLIST": "true",
         "EMAIL_ALLOWED_RECIPIENTS": "",
@@ -59,7 +59,7 @@
       "name": "whoisin-demo",
       "vars": {
         "ENVIRONMENT": "demo",
-        "BETTER_AUTH_URL": "https://whoisin-demo.workers.dev",
+        "BETTER_AUTH_URL": "https://whoisin-demo.johnny-f67.workers.dev",
         "MAILER_IMPLEMENTATION": "cloudflare",
         "EMAIL_ENFORCE_ALLOWLIST": "true",
         "EMAIL_ALLOWED_RECIPIENTS": "",
