@@ -11,10 +11,30 @@ export default [
   route("join/:slug", "routes/join.$slug.tsx"),
   route("enroll/:communityId", "routes/enroll.$communityId.tsx"),
   route("pending", "routes/pending.tsx"),
+  route("vendors/apply", "routes/vendors.apply.tsx"),
+  route("vendors/invite/:token", "routes/vendors.invite.$token.tsx"),
+  route("vendors/:vendorId", "routes/vendors.$vendorId.tsx"),
   route("communities/:communityId", "routes/communities.$communityId.tsx"),
+  route("communities/:communityId/offers", "routes/communities.$communityId.offers.tsx"),
+  route(
+    "communities/:communityId/offers/:offerId",
+    "routes/communities.$communityId.offers.$offerId.tsx",
+  ),
   route(
     "communities/:communityId/admin/approvals",
     "routes/communities.$communityId.admin.approvals.tsx",
+  ),
+  route(
+    "communities/:communityId/admin/vendors",
+    "routes/communities.$communityId.admin.vendors.tsx",
+  ),
+  route(
+    "communities/:communityId/admin/offers/new",
+    "routes/communities.$communityId.admin.offers.new.tsx",
+  ),
+  route(
+    "communities/:communityId/admin/offers/:offerId",
+    "routes/communities.$communityId.admin.offers.$offerId.tsx",
   ),
   route(
     "communities/:communityId/concerns",
@@ -26,4 +46,8 @@ export default [
     "platform/communities/:communityId",
     "routes/platform.communities.$communityId.tsx",
   ),
+  route("platform/vendors", "routes/platform.vendors.tsx"),
+  route("platform/vendors/invites/new", "routes/platform.vendors.invites.new.tsx"),
+  route("platform/categories", "routes/platform.categories.tsx"),
+  route("platform/templates", "routes/platform.templates.tsx"),
 ] satisfies RouteConfig;

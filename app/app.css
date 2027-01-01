@@ -11,7 +11,7 @@ body {
 }
 
 main {
-  max-width: 40rem;
+  max-width: 48rem;
   margin: 0 auto;
   padding: 3rem 1.25rem;
 }
@@ -37,12 +37,14 @@ label {
 
 input,
 textarea,
+select,
 button {
   display: block;
   width: 100%;
   margin-top: 0.3rem;
   font: inherit;
 }
+
 
 input[type="checkbox"] {
   display: inline;

@@ -51,10 +51,16 @@ export default function CommunityPage({ loaderData }: Route.ComponentProps) {
         <p>No administrator is assigned yet.</p>
       )}
       <p>
+        <Link to={`/communities/${loaderData.community.id}/offers`}>Offers</Link>
+        {" · "}
         {loaderData.isAdmin || loaderData.isPlatform ? (
           <>
             <Link to={`/communities/${loaderData.community.id}/admin/approvals`}>
               Approval queue
+            </Link>
+            {" · "}
+            <Link to={`/communities/${loaderData.community.id}/admin/vendors`}>
+              Vendor approvals
             </Link>
             {" · "}
           </>

@@ -7,7 +7,9 @@ INSERT INTO users (id, email, name, phone, platform_role, created_at, email_veri
   ('01SYNADM1N0000000000000001', 'alex.admin@example.com', 'Alex Admin', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
   ('01SYN0WNERAAAA000000000001', 'avery.homeowner@example.com', 'Avery Homeowner', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
   ('01SYN0WNERBBBB000000000002', 'blake.homeowner@example.com', 'Blake Homeowner', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
-  ('01SYNVEND0R000000000000001', 'casey.vendor@example.com', 'Casey Vendor', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z')
+  ('01SYNVEND0R000000000000001', 'casey.vendor@example.com', 'Casey Vendor', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
+  ('01SYNVEND0R000000000000002', 'riley.vendor@example.com', 'Riley Vendor', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z'),
+  ('01SYNVEND0R000000000000003', 'dana.vendor@example.com', 'Dana Vendor', NULL, 'none', '2027-01-01T00:00:00.000Z', 1, '2027-01-01T00:00:00.000Z')
 ON CONFLICT(id) DO UPDATE SET
   email = excluded.email,
   name = excluded.name,
@@ -101,7 +103,9 @@ ON CONFLICT(id) DO UPDATE SET
   created_at = excluded.created_at;
 
 INSERT INTO vendors (id, business_name, service_area, platform_review_status, reviewed_by, reviewed_at, created_at) VALUES
-  ('01SYNVEND0RBIZ000000000001', 'Fakes Lawn Co', 'Example County', 'approved', '01SYNP1ATF0RM0000000000001', '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z')
+  ('01SYNVEND0RBIZ000000000001', 'Fakes Lawn Co', 'Example County', 'approved', '01SYNP1ATF0RM0000000000001', '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z'),
+  ('01SYNVEND0RBIZ000000000002', 'Other Hedge Co', 'Example County', 'approved', '01SYNP1ATF0RM0000000000001', '2027-01-01T00:00:00.000Z', '2027-01-01T00:00:00.000Z'),
+  ('01SYNVEND0RBIZ000000000003', 'Pending Mulch Co', 'Example County', 'pending', NULL, NULL, '2027-01-01T00:00:00.000Z')
 ON CONFLICT(id) DO UPDATE SET
   business_name = excluded.business_name,
   service_area = excluded.service_area,
@@ -111,14 +115,18 @@ ON CONFLICT(id) DO UPDATE SET
   created_at = excluded.created_at;
 
 INSERT INTO vendor_users (id, vendor_id, user_id, created_at) VALUES
-  ('01SYNVENDVSER0000000000001', '01SYNVEND0RBIZ000000000001', '01SYNVEND0R000000000000001', '2027-01-01T00:00:00.000Z')
+  ('01SYNVENDVSER0000000000001', '01SYNVEND0RBIZ000000000001', '01SYNVEND0R000000000000001', '2027-01-01T00:00:00.000Z'),
+  ('01SYNVENDVSER0000000000002', '01SYNVEND0RBIZ000000000002', '01SYNVEND0R000000000000002', '2027-01-01T00:00:00.000Z'),
+  ('01SYNVENDVSER0000000000003', '01SYNVEND0RBIZ000000000003', '01SYNVEND0R000000000000003', '2027-01-01T00:00:00.000Z')
 ON CONFLICT(id) DO UPDATE SET
   vendor_id = excluded.vendor_id,
   user_id = excluded.user_id,
   created_at = excluded.created_at;
 
 INSERT INTO vendor_applications (id, vendor_id, source, invite_token_hash, services, service_area, contact_email, status, created_at) VALUES
-  ('01SYNVENDAPP0000000000001', '01SYNVEND0RBIZ000000000001', 'preapproved_invite', 'synthetic-vendor-invite-hash', '["lawn"]', 'Example County', 'casey.vendor@example.com', 'approved', '2027-01-01T00:00:00.000Z')
+  ('01SYNVENDAPP0000000000001', '01SYNVEND0RBIZ000000000001', 'preapproved_invite', 'synthetic-vendor-invite-hash', '["lawn"]', 'Example County', 'casey.vendor@example.com', 'approved', '2027-01-01T00:00:00.000Z'),
+  ('01SYNVENDAPP0000000000002', '01SYNVEND0RBIZ000000000002', 'request', NULL, '["hedge"]', 'Example County', 'riley.vendor@example.com', 'approved', '2027-01-01T00:00:00.000Z'),
+  ('01SYNVENDAPP0000000000003', '01SYNVEND0RBIZ000000000003', 'request', NULL, '["mulch"]', 'Example County', 'dana.vendor@example.com', 'submitted', '2027-01-01T00:00:00.000Z')
 ON CONFLICT(id) DO UPDATE SET
   vendor_id = excluded.vendor_id,
   source = excluded.source,

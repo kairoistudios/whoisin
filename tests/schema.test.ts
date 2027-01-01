@@ -340,7 +340,9 @@ describe("seed", () => {
       "avery.homeowner@example.com",
       "blake.homeowner@example.com",
       "casey.vendor@example.com",
+      "dana.vendor@example.com",
       "pat.platform@example.test",
+      "riley.vendor@example.com",
     ]);
 
     const locked = db
@@ -388,7 +390,7 @@ describe("seed", () => {
     const verified = db
       .prepare("SELECT email_verified FROM users ORDER BY email")
       .all() as Array<{ email_verified: number }>;
-    expect(verified.map((row) => row.email_verified)).toEqual([1, 1, 1, 1, 1]);
+    expect(verified.map((row) => row.email_verified)).toEqual([1, 1, 1, 1, 1, 1, 1]);
 
     const community = db
       .prepare(

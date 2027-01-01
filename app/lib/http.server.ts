@@ -16,6 +16,33 @@ export function parseForm<T>(schema: z.ZodType<T>, form: FormData): T {
   return schema.parse(raw);
 }
 
+export function parseFormOrBadRequest<T>(schema: z.ZodType<T>, form: FormData): T {
+  try {
+    return parseForm(schema, form);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      throw new Response(error.issues[0]?.message ?? "Invalid input", { status: 400 });
+    }
+    throw error;
+  }
+}
+
+export function parseJsonField<T>(schema: z.ZodType<T>, raw: string, label: string): T {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Response(`${label} must be valid JSON.`, { status: 400 });
+  }
+  const result = schema.safeParse(parsed);
+  if (!result.success) {
+    throw new Response(result.error.issues[0]?.message ?? `Invalid ${label}.`, {
+      status: 400,
+    });
+  }
+  return result.data;
+}
+
 export function clientIp(request: Request): string {
   return (
     request.headers.get("cf-connecting-ip") ||

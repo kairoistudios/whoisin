@@ -29,6 +29,12 @@ export default function Platform({ loaderData }: Route.ComponentProps) {
       <h1>Platform team</h1>
       <p>
         <Link to="/platform/communities/new">Set up a community</Link>
+        {" · "}
+        <Link to="/platform/vendors">Review vendors</Link>
+        {" · "}
+        <Link to="/platform/categories">Review categories</Link>
+        {" · "}
+        <Link to="/platform/templates">Contract templates</Link>
       </p>
       <ul>
         {loaderData.communities.map((community) => (
