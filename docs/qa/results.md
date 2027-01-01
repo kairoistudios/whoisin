@@ -1,5 +1,16 @@
 # QA results
 
+## Latest run (step 5 retest)
+
+[Who Is In v1 step 5 retest at de6edf6](step5-retest-de6edf6.md), finished 2027-01-01T20:26:01Z UTC / 01/01/2027, 15:26:01 EST.
+
+| Environment | URL | Verdict | Passed | Failed | Blocked | Not verified | Not run |
+|---|---|---|---:|---:|---:|---:|---:|
+| dev | https://whoisin-dev.johnny-f67.workers.dev | **PASS** | 18 | 0 | 1 | 0 | 0 |
+| demo | https://whoisin-demo.johnny-f67.workers.dev | **PASS** | 7 | 0 | 0 | 0 | 1 |
+
+The previous platform signing failure is fixed. The platform team, community admin and vendor can read contracts but get 403 on signing, with no signature or audit row written; another household gets 404. The owning homeowner signs successfully, and the signature SHA-256 matches the stored contract. After a cancel, the sign form is hidden and signing returns 400. All step 5 regressions passed with no 500 responses. Two signed synthetic contracts and the rows they depend on remain on dev because signatures are append-only. Demo was checked read-only.
+
 ## Latest run (step 5)
 
 [Who Is In v1 step 5 at 3731652](step5-3731652.md), finished 2027-01-01T20:12:05Z UTC / 01/01/2027, 15:12:05 EST.
