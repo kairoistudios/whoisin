@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { authorize } from "../app/lib/authz";
+import { categories, tiers } from "../app/db/schema";
 import {
+  createCategory,
   createDraftOffer,
   getOfferForActor,
   listOffersForCommunity,
   saveTierSchedule,
   transitionOffer,
 } from "../app/lib/offers.server";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   claimVendorInvite,
   createVendorInvite,
@@ -135,6 +138,7 @@ describe("vendor applications and community approval", () => {
       "vendor.read",
     );
     expect(vendor.platformReviewStatus).toBe("approved");
+    expect(vendor.reviewedBy).toBe(platform.userId);
   });
 
   it("hides another vendor's profile", async () => {
@@ -268,5 +272,146 @@ describe("offers, tiers, and read scope", () => {
         contractTemplateId: "01SYNTEMP1ATE0000000000001",
       }),
     ).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("soft-deletes replaced draft tiers instead of colliding on position", async () => {
+    const db = openTestDb(true);
+    const offerId = await createDraftOffer(db, admin, {
+      communityId: COMMUNITY_A,
+      categoryId: "01SYNCATEG0RY0000000000001",
+      vendorId: "01SYNVEND0RBIZ000000000001",
+      title: "Replace tiers",
+      description: "Draft schedule replacement.",
+      commitmentModes: "both",
+      feeConfig: {
+        scenarios: [
+          {
+            scenario: "pilot_offplatform",
+            payer: "homeowner",
+            type: "flat",
+            amount: 0,
+          },
+        ],
+      },
+      contractTemplateId: "01SYNTEMP1ATE0000000000001",
+    });
+    const first = [
+      {
+        position: 0,
+        minHouseholds: 0,
+        maxHouseholds: 1,
+        priceCents: 4500,
+        currency: "USD",
+        priceUnit: "per_visit",
+        serviceLevel: "Base",
+      },
+      {
+        position: 1,
+        minHouseholds: 2,
+        maxHouseholds: null,
+        priceCents: 3500,
+        currency: "USD",
+        priceUnit: "per_visit",
+        serviceLevel: "Next",
+      },
+    ];
+    await saveTierSchedule(db, platform, {
+      communityId: COMMUNITY_A,
+      offerId,
+      tiers: first,
+    });
+    await saveTierSchedule(db, platform, {
+      communityId: COMMUNITY_A,
+      offerId,
+      tiers: first.map((tier) => ({ ...tier, priceCents: tier.priceCents - 100 })),
+    });
+    const rows = await db.select().from(tiers).where(eq(tiers.offerId, offerId));
+    expect(rows).toHaveLength(4);
+    expect(rows.filter((row) => row.deletedAt === null)).toHaveLength(2);
+    expect(
+      rows.filter((row) => row.deletedAt === null).map((row) => row.priceCents).sort(),
+    ).toEqual([3400, 4400]);
+  });
+
+  it("rejects creating or opening an offer on a pending category", async () => {
+    const db = openTestDb(true);
+    const categoryId = await createCategory(db, platform, {
+      name: "Pending mulch",
+      kind: "one_time",
+      model: "service",
+      config: { unit: "visit" },
+    });
+    await expect(
+      createDraftOffer(db, admin, {
+        communityId: COMMUNITY_A,
+        categoryId,
+        vendorId: "01SYNVEND0RBIZ000000000001",
+        title: "Pending category offer",
+        description: "Should not be created.",
+        commitmentModes: "both",
+        feeConfig: {
+          scenarios: [
+            {
+              scenario: "pilot_offplatform",
+              payer: "homeowner",
+              type: "flat",
+              amount: 0,
+            },
+          ],
+        },
+        contractTemplateId: "01SYNTEMP1ATE0000000000001",
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+
+    const offerId = await createDraftOffer(db, admin, {
+      communityId: COMMUNITY_A,
+      categoryId: "01SYNCATEG0RY0000000000001",
+      vendorId: "01SYNVEND0RBIZ000000000001",
+      title: "Approved then pending",
+      description: "Opened after the category is pending.",
+      commitmentModes: "both",
+      feeConfig: {
+        scenarios: [
+          {
+            scenario: "pilot_offplatform",
+            payer: "homeowner",
+            type: "flat",
+            amount: 0,
+          },
+        ],
+      },
+      contractTemplateId: "01SYNTEMP1ATE0000000000001",
+    });
+    await saveTierSchedule(db, platform, {
+      communityId: COMMUNITY_A,
+      offerId,
+      tiers: [
+        {
+          position: 0,
+          minHouseholds: 0,
+          maxHouseholds: null,
+          priceCents: 4500,
+          currency: "USD",
+          priceUnit: "per_visit",
+          serviceLevel: "Base",
+        },
+      ],
+    });
+    await db
+      .update(categories)
+      .set({ reviewStatus: "pending" })
+      .where(
+        and(
+          eq(categories.id, "01SYNCATEG0RY0000000000001"),
+          isNull(categories.deletedAt),
+        ),
+      );
+    await expect(
+      transitionOffer(db, admin, {
+        communityId: COMMUNITY_A,
+        offerId,
+        to: "open",
+      }),
+    ).rejects.toMatchObject({ status: 400 });
   });
 });

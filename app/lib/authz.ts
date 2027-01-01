@@ -42,7 +42,13 @@ export type AuthzAction =
   | "offer.manage"
   | "offer.post"
   | "tier.define"
-  | "template.manage";
+  | "template.manage"
+  | "commitment.read"
+  | "commitment.create"
+  | "commitment.lock"
+  | "commitment.cancel"
+  | "commitment.withdraw"
+  | "contract_check.create";
 
 export type AuthzResource = {
   communityId?: string;
@@ -104,7 +110,14 @@ export function authorize(
     case "offer.post":
       return Boolean(approved && membership?.role === "admin");
     case "offer.read":
-      return Boolean(approved);
+    case "commitment.read":
+      return Boolean(approved || resource.vendorUser);
+    case "commitment.create":
+    case "commitment.lock":
+    case "commitment.cancel":
+    case "commitment.withdraw":
+    case "contract_check.create":
+      return Boolean(approved && membership?.householdId);
     default:
       return false;
   }

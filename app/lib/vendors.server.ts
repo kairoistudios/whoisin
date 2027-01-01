@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import {
+  auditLogs,
   vendorApplications,
   vendorCommunityApprovals,
   vendorUsers,
@@ -202,6 +203,21 @@ export async function claimVendorInvite(
     throw new Response("Sign in with the invited email address.", { status: 403 });
   }
 
+  const inviteAudit = await db
+    .select()
+    .from(auditLogs)
+    .where(
+      and(
+        eq(auditLogs.action, "vendor.invite_created"),
+        eq(auditLogs.resourceId, application.id),
+      ),
+    )
+    .get();
+  const issuerId = inviteAudit?.actorUserId;
+  if (!issuerId) {
+    throw new Response("This invite is missing its issuer.", { status: 400 });
+  }
+
   const now = nowIso();
   const vendorId = createId();
   await db.insert(vendors).values({
@@ -209,7 +225,7 @@ export async function claimVendorInvite(
     businessName: input.businessName,
     serviceArea: application.serviceArea,
     platformReviewStatus: "approved",
-    reviewedBy: null,
+    reviewedBy: issuerId,
     reviewedAt: now,
     createdAt: now,
   });

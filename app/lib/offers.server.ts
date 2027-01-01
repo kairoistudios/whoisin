@@ -17,6 +17,7 @@ import {
   isOfferStatus,
   type OfferStatus,
 } from "./offer-status";
+import { withdrawOpenCommitmentsForOffer } from "./commitments.server";
 import { validateTierSchedule, type TierScheduleItem } from "./tiers";
 import {
   isVendorApprovedForCommunity,
@@ -348,9 +349,12 @@ export async function saveTierSchedule(
   }
 
   const validated = validateTierSchedule(input.tiers);
-  // Unique (offer_id, position) includes soft-deleted rows, so draft replacements
-  // remove the previous schedule instead of leaving deleted positions behind.
-  await db.delete(tiers).where(eq(tiers.offerId, offer.id));
+  // Partial unique (offer_id, position) WHERE deleted_at IS NULL: soft-delete the
+  // previous draft schedule so history stays, then insert the replacement rows.
+  await db
+    .update(tiers)
+    .set({ deletedAt: nowIso() })
+    .where(and(eq(tiers.offerId, offer.id), isNull(tiers.deletedAt)));
   for (const tier of validated) {
     await db.insert(tiers).values({
       id: createId(),
@@ -399,6 +403,16 @@ export async function transitionOffer(
   assertOfferTransition(from, input.to);
 
   if (input.to === "open") {
+    const category = await db
+      .select()
+      .from(categories)
+      .where(and(eq(categories.id, offer.categoryId), isNull(categories.deletedAt)))
+      .get();
+    if (!category || category.reviewStatus !== "approved") {
+      throw new Response("Offers must use a platform-approved category.", {
+        status: 400,
+      });
+    }
     const schedule = await listTiersForOffer(db, offer.id);
     validateTierSchedule(
       schedule.map((tier) => ({
@@ -439,6 +453,14 @@ export async function transitionOffer(
     resourceType: "offer",
     resourceId: offer.id,
   });
+
+  if (input.to === "withdrawn" || input.to === "closed") {
+    await withdrawOpenCommitmentsForOffer(db, {
+      communityId: input.communityId,
+      offerId: offer.id,
+      reason: input.to === "withdrawn" ? "offer_withdrawn" : "manual",
+    });
+  }
 }
 
 export async function listOffersForVendor(db: AppDb, actor: Actor, vendorId: string) {

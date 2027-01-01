@@ -5,7 +5,7 @@ Group buying for homeowner communities. This repository is the v1 app: TypeScrip
 Architecture: [`docs/architecture/who-is-in-architecture.md`](docs/architecture/who-is-in-architecture.md)  
 Scope: [`docs/scope/who-is-in-scope.md`](docs/scope/who-is-in-scope.md)
 
-Step 1 lands the scaffold, the full §1 schema, migrations, synthetic seed data, and `dev` / `demo` environment bindings. Step 2 adds Better Auth magic-link sessions, community enrollment, resident-record matching, admin approval, and the financial-implications agreement. Step 3 adds vendor applications, platform review, community vendor approval, categories, draft offers, tier schedules, and contract template records. The tier engine, contracts, cancellations, payments, and posts come in later steps.
+Step 1 lands the scaffold, the full §1 schema, migrations, synthetic seed data, and `dev` / `demo` environment bindings. Step 2 adds Better Auth magic-link sessions, community enrollment, resident-record matching, admin approval, and the financial-implications agreement. Step 3 adds vendor applications, platform review, community vendor approval, categories, draft offers, tier schedules, and contract template records. Step 4 adds existing-contract checks, soft and hard commitments, and the tier engine with atomic recounts and `TierSnapshot` rows. Contracts, cancellation previews, payments, and posts come in later steps.
 
 ## Setup
 
@@ -165,4 +165,4 @@ Cloudflare Email Sending setup:
 
 `scripts/seed.sql` uses synthetic rows only: names such as Avery Homeowner, emails at `example.com` / `example.test`, and addresses such as `100 example street`. The seed script refuses to run if the target environment name contains `prod`.
 
-The seed is idempotent and converges on re-run: seeded rows are upserted by `id`, so changed synthetic values are restored. Data changes that must reach real (non-seed) rows belong in a migration, not the seed.
+The seed is idempotent and converges on re-run: seeded rows are upserted by `id`, so changed synthetic values are restored. If a seeded household re-committed on the synthetic lawn offer, the extra active row is marked `canceled` so the seeded commitment can be restored without breaking the partial unique index. Data changes that must reach real (non-seed) rows belong in a migration, not the seed.

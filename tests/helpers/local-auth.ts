@@ -47,7 +47,61 @@ export function localD1SqlitePath(): string {
   if (files.length === 0) {
     throw new Error("Local D1 sqlite file was not found");
   }
-  return join(dir, files[0]!);
+  if (files.length === 1) {
+    return join(dir, files[0]!);
+  }
+
+  // `wrangler d1 --local` and `--env demo` persist separate sqlite files.
+  // Probe the top-level local DB so sign-in writes to the same file preview uses.
+  const probeId = "01TESTL0CALD1PATHPR0BE001";
+  const probe = spawnSync(
+    "npx",
+    [
+      "wrangler",
+      "d1",
+      "execute",
+      "DB",
+      "--local",
+      "--yes",
+      "--command",
+      `INSERT OR REPLACE INTO magic_link_rate_limits (id, window_started_at, count) VALUES ('${probeId}', '2027-01-01T00:00:00.000Z', 0);`,
+    ],
+    { stdio: "pipe" },
+  );
+  if (probe.status !== 0) {
+    throw new Error("Failed to probe the local D1 sqlite path");
+  }
+  try {
+    for (const name of files) {
+      const sqlite = new Database(join(dir, name), { readonly: true });
+      try {
+        const row = sqlite
+          .prepare("SELECT id FROM magic_link_rate_limits WHERE id = ?")
+          .get(probeId) as { id: string } | undefined;
+        if (row) {
+          return join(dir, name);
+        }
+      } finally {
+        sqlite.close();
+      }
+    }
+  } finally {
+    spawnSync(
+      "npx",
+      [
+        "wrangler",
+        "d1",
+        "execute",
+        "DB",
+        "--local",
+        "--yes",
+        "--command",
+        `DELETE FROM magic_link_rate_limits WHERE id = '${probeId}';`,
+      ],
+      { stdio: "pipe" },
+    );
+  }
+  throw new Error("Local D1 sqlite file was not found");
 }
 
 export function applyLocalSql(sql: string): void {
