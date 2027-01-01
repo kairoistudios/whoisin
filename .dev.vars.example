@@ -1,0 +1,7 @@
+# Placeholder names only. Copy to .dev.vars for local development.
+# Step 1 does not require secrets. Later steps will add Wrangler secrets
+# (never commit values):
+# BETTER_AUTH_SECRET=
+# RESEND_API_KEY=
+# STRIPE_SECRET_KEY=
+# STRIPE_WEBHOOK_SECRET=

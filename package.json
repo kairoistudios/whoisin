@@ -1,0 +1,56 @@
+{
+  "name": "whoisin",
+  "private": true,
+  "type": "module",
+  "description": "Who Is In — group buying for homeowner communities",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "build:dev": "CLOUDFLARE_ENV=dev react-router build",
+    "build:demo": "CLOUDFLARE_ENV=demo react-router build",
+    "preview": "npm run build && vite preview",
+    "typegen": "wrangler types && react-router typegen",
+    "typecheck": "npm run typegen && tsc --noEmit -p tsconfig.cloudflare.json && tsc --noEmit -p tsconfig.node.json",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:local:dev": "wrangler d1 migrations apply DB --local --env dev",
+    "db:migrate:local:demo": "wrangler d1 migrations apply DB --local --env demo",
+    "db:migrate:dev": "wrangler d1 migrations apply DB --remote --env dev",
+    "db:migrate:demo": "wrangler d1 migrations apply DB --remote --env demo",
+    "db:seed:local": "tsx scripts/seed.ts --local",
+    "db:seed:local:dev": "tsx scripts/seed.ts --local --env dev",
+    "db:seed:local:demo": "tsx scripts/seed.ts --local --env demo",
+    "db:seed:dev": "tsx scripts/seed.ts --remote --env dev",
+    "db:seed:demo": "tsx scripts/seed.ts --remote --env demo",
+    "deploy:dev": "npm run build:dev && wrangler deploy --env dev",
+    "deploy:demo": "npm run build:demo && wrangler deploy --env demo"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4",
+    "isbot": "5.1.32",
+    "react": "19.2.1",
+    "react-dom": "19.2.1",
+    "react-router": "7.18.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.72.4",
+    "@react-router/dev": "7.18.8",
+    "@types/better-sqlite3": "9.6.0",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "better-sqlite3": "13.2.0",
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.18",
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vite-tsconfig-paths": "5.1.4",
+    "vitest": "4.1.12",
+    "wrangler": "4.177.0"
+  }
+}
