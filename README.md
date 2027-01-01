@@ -1,6 +1,6 @@
 # Who Is In
 
-Group buying for homeowner communities. This repository is the v1 app: TypeScript, React Router v7 (SSR) on Cloudflare Workers, Drizzle ORM, Zod, and one Cloudflare D1 database plus one private R2 bucket per environment.
+Group buying for homeowner communities. This repository is the v1 app: TypeScript, React Router v7 (SSR) on Cloudflare Workers, Drizzle ORM, Zod, and one Cloudflare D1 database per environment. Private R2 buckets are deferred until R2 is enabled on the account.
 
 Architecture: [`docs/architecture/who-is-in-architecture.md`](docs/architecture/who-is-in-architecture.md)  
 Scope: [`docs/scope/who-is-in-scope.md`](docs/scope/who-is-in-scope.md)
@@ -17,7 +17,9 @@ npm run db:seed:local
 npm run dev
 ```
 
-The local Worker uses the top-level Wrangler config (`ENVIRONMENT=local`) and a local D1/R2 emulation. It does not talk to remote `dev` or `demo` resources.
+On a machine without `make` or other native build tools, install with `npm ci --ignore-scripts`. `better-sqlite3` is a test-only devDependency whose native build needs those tools. The Worker does not use it. Tests that use `better-sqlite3` need a normal `npm ci`.
+
+The local Worker uses the top-level Wrangler config (`ENVIRONMENT=local`) and a local D1 emulation. It does not talk to remote `dev` or `demo` resources.
 
 ## Scripts
 
@@ -49,11 +51,11 @@ Demo and pilot/`prod` data never share a database or bucket. Step 1 configures `
 
 | Env | Worker | D1 | Private R2 | Data |
 | --- | --- | --- | --- | --- |
-| local | top-level `whoisin` | local emulation of `whoisin-dev` | local emulation of `whoisin-dev-files` | synthetic seed |
-| `dev` | `whoisin-dev` | `whoisin-dev` | `whoisin-dev-files` | synthetic seed |
-| `demo` | `whoisin-demo` | `whoisin-demo` | `whoisin-demo-files` | synthetic seed |
+| local | top-level `whoisin` | local emulation of `whoisin-dev` | deferred (`whoisin-dev-files`) | synthetic seed |
+| `dev` | `whoisin-dev` | `whoisin-dev` | deferred (`whoisin-dev-files`) | synthetic seed |
+| `demo` | `whoisin-demo` | `whoisin-demo` | deferred (`whoisin-demo-files`) | synthetic seed |
 
-Bindings are declared separately on each Wrangler environment because D1, R2, and vars are not inherited.
+Bindings are declared separately on each Wrangler environment because D1 and vars are not inherited. R2 (`FILES`) is deferred until R2 is enabled on the account.
 
 `wrangler.jsonc` uses placeholders instead of real D1 IDs:
 
@@ -75,11 +77,17 @@ Set a secret with `npx wrangler secret put <NAME> --env dev` or `--env demo`. Lo
 
 ## Deploy-bot checklist (step 1)
 
-Create separate resources. Do not reuse a database or bucket across environments.
+Create separate D1 databases. Do not reuse a database across environments.
 
 ```bash
 npx wrangler d1 create whoisin-dev
 npx wrangler d1 create whoisin-demo
+```
+
+R2 bucket creation is **DEFERRED** until Johnny enables R2 on the Cloudflare account. Keep these commands for later; do not run them until then. When R2 is enabled, create the private buckets and re-add the `FILES` `r2_buckets` binding to `wrangler.jsonc` for both `dev` and `demo` (and the top-level local config):
+
+```bash
+# DEFERRED until Johnny enables R2
 npx wrangler r2 bucket create whoisin-dev-files
 npx wrangler r2 bucket create whoisin-demo-files
 ```
@@ -88,7 +96,7 @@ Then edit `wrangler.jsonc`:
 
 1. Put the `whoisin-dev` database id in **both** the top-level `d1_databases[0].database_id` and `env.dev.d1_databases[0].database_id` (replace `PLACEHOLDER_DEV_D1_DATABASE_ID`).
 2. Put the `whoisin-demo` database id in `env.demo.d1_databases[0].database_id` (replace `PLACEHOLDER_DEMO_D1_DATABASE_ID`).
-3. Leave R2 bucket names as `whoisin-dev-files` and `whoisin-demo-files` unless the create commands had to use different names. Keep the buckets private: no public access and no `r2.dev` URL.
+3. **DEFERRED:** after R2 is enabled, re-add `r2_buckets` with binding `FILES` for `whoisin-dev-files` and `whoisin-demo-files` unless the create commands had to use different names. Keep the buckets private: no public access and no `r2.dev` URL.
 
 Apply schema and synthetic seed, then deploy. The Cloudflare Vite plugin flattens Wrangler environments at **build** time, so build with `CLOUDFLARE_ENV` before deploy:
 
