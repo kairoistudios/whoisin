@@ -1,5 +1,16 @@
 # QA results
 
+## Latest run (step 3 retest 2)
+
+[Who Is In v1 step 3 retest 2 at d64b6d3](step3-retest2-d64b6d3.md), finished 2027-01-01T19:21:31Z UTC / 01/01/2027, 14:21:31 EST.
+
+| Environment | URL | Verdict | Passed | Failed | Blocked | Not verified | Not run |
+|---|---|---|---:|---:|---:|---:|---:|
+| dev | https://whoisin-dev.johnny-f67.workers.dev | **PASS** | 18 | 0 | 0 | 0 | 0 |
+| demo | https://whoisin-demo.johnny-f67.workers.dev | **PASS** | 9 | 0 | 0 | 0 | 1 |
+
+The previous asset failure is fixed. On both environments, 34 of 34 static files, including `/favicon.ico`, return 200, the correct `Content-Type`, and `nosniff`. Non-asset responses keep the full header set. Hydration ran with 0 console errors, apart from the deliberately aborted sign-in POST, and 0 CSP violations. The short step 3 and step 2 smoke tests passed on dev. Demo was checked read-only.
+
 ## Latest run (step 3 retest)
 
 [Who Is In v1 step 3 retest at 7c14144](step3-retest-7c14144.md), finished 2027-01-01T19:08:02Z UTC / 01/01/2027, 14:08:02 EST.
