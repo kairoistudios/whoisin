@@ -1,5 +1,16 @@
 # QA results
 
+## Latest run (step 5)
+
+[Who Is In v1 step 5 at 3731652](step5-3731652.md), finished 2027-01-01T20:12:05Z UTC / 01/01/2027, 15:12:05 EST.
+
+| Environment | URL | Verdict | Passed | Failed | Blocked | Not verified | Not run |
+|---|---|---|---:|---:|---:|---:|---:|
+| dev | https://whoisin-dev.johnny-f67.workers.dev | **FAIL** | 15 | 1 | 1 | 0 | 0 |
+| demo | https://whoisin-demo.johnny-f67.workers.dev | **PASS** | 7 | 0 | 0 | 0 | 1 |
+
+1 failure: Pat Platform signed Blake Homeowner's contract through `POST /communities/01SYNC0MMVNTY0000000000001/contracts/01MB9DV9ZWY0NX1DH6313RVAE1` (`200 "Contract signed."`). The signature is stored as `signer_role = homeowner` by Pat Platform, and Blake can no longer sign. Contracts are created only on lock, one per commitment, with template id and version frozen. New signatures' SHA-256 matches `contracts.rendered_body`. A second sign returns 400. `signature_records` is immutable at the DB level. Admin can read but not sign, and another household gets 404. Migration 0005 is applied on both databases. Assets, console, and CSP regressions passed. Three signed synthetic contracts and the rows they reference stay on dev because `signature_records` is append-only. Demo was checked read-only.
+
 ## Latest run (step 4)
 
 [Who Is In v1 step 4 at b465fb2](step4-b465fb2.md), finished 2027-01-01T19:50:19Z UTC / 01/01/2027, 14:50:19 EST.
