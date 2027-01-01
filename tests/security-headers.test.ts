@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   applySecurityHeaders,
   buildContentSecurityPolicy,
+  withSecurityHeaders,
 } from "../app/lib/security-headers";
 
 const PORT = 4181;
@@ -74,6 +75,32 @@ describe("security header helper", () => {
     expect(deployed.get("content-security-policy")).toBe(
       buildContentSecurityPolicy("abc"),
     );
+  });
+
+  it("preserves an existing Content-Type on JS and CSS responses", async () => {
+    const js = withSecurityHeaders(
+      new Response("console.log(1)", {
+        headers: { "Content-Type": "text/javascript; charset=utf-8" },
+      }),
+      new Request("https://example.test/assets/entry.client.js"),
+      "dev",
+      "nonce",
+    );
+    expect(js.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    expect(js.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await js.text()).toBe("console.log(1)");
+
+    const css = withSecurityHeaders(
+      new Response("body{color:#000}", {
+        headers: { "Content-Type": "text/css; charset=utf-8" },
+      }),
+      new Request("https://example.test/assets/root.css"),
+      "dev",
+      "nonce",
+    );
+    expect(css.headers.get("content-type")).toBe("text/css; charset=utf-8");
+    expect(css.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(await css.text()).toBe("body{color:#000}");
   });
 });
 

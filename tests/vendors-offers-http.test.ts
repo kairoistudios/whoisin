@@ -1,6 +1,7 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { applyLocalSql, signInCookie } from "./helpers/local-auth";
+import Database from "better-sqlite3";
+import { applyLocalSql, localD1SqlitePath, signInCookie } from "./helpers/local-auth";
 
 const PORT = 4185;
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -9,6 +10,8 @@ const COMMUNITY_B = "01TESTC0MMVNTYB00000000002";
 const VENDOR_A = "01SYNVEND0RBIZ000000000001";
 const VENDOR_B = "01SYNVEND0RBIZ000000000002";
 const OPEN_OFFER = "01SYN0FFERLAWN000000000001";
+const DRAFT_OFFER = "01TESTDRAFT0FFERCURR000001";
+const SENTINEL_TIER = "01TESTTIERCURRSENTINEL0001";
 
 async function waitForServer(timeoutMs: number): Promise<void> {
   const started = Date.now();
@@ -197,5 +200,71 @@ describe("vendor and offer HTTP authorization", () => {
     expect(response.status).toBe(200);
     expect(body).toContain("Vendor review");
     expectCommonHeaders(response);
+  });
+
+  it("returns 400 and writes nothing when a tier save omits currency", async () => {
+    applyLocalSql(`
+      INSERT OR REPLACE INTO offers (id, community_id, category_id, vendor_id, title, description, commitment_modes, status, fee_config, contract_template_id, posted_by_membership_id, opens_at, closes_at, created_at)
+      VALUES ('${DRAFT_OFFER}', '${COMMUNITY_A}', '01SYNCATEG0RY0000000000001', '01SYNVEND0RBIZ000000000001', 'Currency required draft', 'Draft used to check missing currency.', 'both', 'draft', '{"scenarios":[{"scenario":"pilot_offplatform","payer":"homeowner","type":"flat","amount":0}]}', '01SYNTEMP1ATE0000000000001', '01SYNMEMBADM1N000000000001', NULL, NULL, '2027-01-01T00:00:00.000Z');
+      DELETE FROM tiers WHERE offer_id = '${DRAFT_OFFER}';
+      INSERT INTO tiers (id, offer_id, position, min_households, max_households, price_cents, currency, price_unit, service_level, duration, service_model)
+      VALUES ('${SENTINEL_TIER}', '${DRAFT_OFFER}', 0, 0, NULL, 4500, 'USD', 'per_visit', 'Sentinel tier', 'season', 'crew');
+    `);
+
+    const body = new URLSearchParams({
+      intent: "tiers",
+      tierCount: "2",
+      position_0: "0",
+      minHouseholds_0: "0",
+      maxHouseholds_0: "1",
+      priceCents_0: "4500",
+      priceUnit_0: "per_visit",
+      serviceLevel_0: "Standard mow",
+      position_1: "1",
+      minHouseholds_1: "2",
+      maxHouseholds_1: "",
+      priceCents_1: "3500",
+      priceUnit_1: "per_visit",
+      serviceLevel_1: "Standard mow plus edge",
+    });
+
+    const response = await fetch(
+      `${BASE}/communities/${COMMUNITY_A}/admin/offers/${DRAFT_OFFER}`,
+      {
+        method: "POST",
+        headers: {
+          cookie: platformCookie,
+          "content-type": "application/x-www-form-urlencoded",
+        },
+        body,
+        redirect: "manual",
+      },
+    );
+    const text = await response.text();
+    expect(response.status).toBe(400);
+    expect(text).toContain("currency must be a 3-letter ISO 4217 code.");
+    expectCommonHeaders(response);
+
+    const sqlite = new Database(localD1SqlitePath());
+    try {
+      const rows = sqlite
+        .prepare(
+          "SELECT id, currency, service_level FROM tiers WHERE offer_id = ? ORDER BY position",
+        )
+        .all(DRAFT_OFFER) as Array<{
+        id: string;
+        currency: string;
+        service_level: string;
+      }>;
+      expect(rows).toEqual([
+        {
+          id: SENTINEL_TIER,
+          currency: "USD",
+          service_level: "Sentinel tier",
+        },
+      ]);
+    } finally {
+      sqlite.close();
+    }
   });
 });

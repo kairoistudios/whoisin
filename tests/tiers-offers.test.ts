@@ -3,7 +3,11 @@ import {
   assertOfferTransition,
   canTransitionOffer,
 } from "../app/lib/offer-status";
-import { feeConfigSchema, tierInputSchema } from "../app/lib/offer-schemas";
+import {
+  feeConfigSchema,
+  parseTiersFromForm,
+  tierInputSchema,
+} from "../app/lib/offer-schemas";
 import { validateTierSchedule, type TierScheduleItem } from "../app/lib/tiers";
 
 function tier(overrides: Partial<TierScheduleItem> = {}): TierScheduleItem {
@@ -122,5 +126,68 @@ describe("offer Zod schemas", () => {
         scenarios: [{ scenario: "pilot", payer: "homeowner", type: "flat", amount: 1.5 }],
       }),
     ).toThrow();
+  });
+
+  it("requires a currency on every tier and does not default a missing value to USD", () => {
+    expect(() =>
+      tierInputSchema.parse({
+        position: 0,
+        minHouseholds: 0,
+        maxHouseholds: 10,
+        priceCents: 4500,
+        priceUnit: "per_visit",
+        serviceLevel: "Standard",
+      }),
+    ).toThrow();
+  });
+});
+
+function tierForm(overrides: Record<string, string> = {}): FormData {
+  const form = new FormData();
+  form.set("tierCount", "2");
+  form.set("position_0", "0");
+  form.set("minHouseholds_0", "0");
+  form.set("maxHouseholds_0", "1");
+  form.set("priceCents_0", "4500");
+  form.set("currency_0", "USD");
+  form.set("priceUnit_0", "per_visit");
+  form.set("serviceLevel_0", "Standard mow");
+  form.set("position_1", "1");
+  form.set("minHouseholds_1", "2");
+  form.set("maxHouseholds_1", "");
+  form.set("priceCents_1", "3500");
+  form.set("currency_1", "USD");
+  form.set("priceUnit_1", "per_visit");
+  form.set("serviceLevel_1", "Standard mow plus edge");
+  for (const [key, value] of Object.entries(overrides)) {
+    form.set(key, value);
+  }
+  return form;
+}
+
+async function expectCurrencyRejected(form: FormData) {
+  try {
+    parseTiersFromForm(form);
+    throw new Error("expected parseTiersFromForm to reject missing currency");
+  } catch (error) {
+    expect(error).toBeInstanceOf(Response);
+    const response = error as Response;
+    expect(response.status).toBe(400);
+    expect(await response.text()).toBe(
+      "currency must be a 3-letter ISO 4217 code.",
+    );
+  }
+}
+
+describe("parseTiersFromForm currency", () => {
+  it("rejects a missing currency field with the ISO 4217 message", async () => {
+    const form = tierForm();
+    form.delete("currency_0");
+    form.delete("currency_1");
+    await expectCurrencyRejected(form);
+  });
+
+  it("rejects an empty currency field with the ISO 4217 message", async () => {
+    await expectCurrencyRejected(tierForm({ currency_0: "", currency_1: "" }));
   });
 });
